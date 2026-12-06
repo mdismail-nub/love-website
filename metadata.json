@@ -1,0 +1,5 @@
+{
+  "name": "other half",
+  "description": "A photo-making website with solo and private two-person modes, ten original frame designs, local audio playback, and private couple rooms.",
+  "requestFramePermissions": ["camera"]
+}
