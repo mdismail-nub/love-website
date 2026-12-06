@@ -68,10 +68,14 @@ async function sendJson<T>(url: string, body: unknown, csrfToken?: string): Prom
 export async function createRoom(params: {
   photo: Blob;
   frameId: FrameId;
+  frameText?: Record<string, string>;
 }): Promise<{ room: RoomData; joinCode: string; csrfToken: string; codeExpiresAt: number }> {
   const formData = new FormData();
   formData.append('photo', params.photo, 'creator.jpg');
   formData.append('frameId', params.frameId);
+  if (params.frameText) {
+    formData.append('frameText', JSON.stringify(params.frameText));
+  }
 
   let response: Response;
   try {

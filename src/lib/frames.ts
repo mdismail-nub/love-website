@@ -1,14 +1,18 @@
+export type FrameMode = 'solo' | 'couple';
+
 export type FrameId =
-  | 'torn-paper'
-  | 'classic-instant'
-  | 'vintage-film'
-  | 'scrapbook'
-  | 'clean-modern'
-  | 'double-grid'
-  | 'cinema-letterbox'
-  | 'notebook-grid'
-  | 'postage-stamp'
-  | 'duo-archive';
+  | 'solo-gingham'
+  | 'solo-botanical'
+  | 'solo-pink-camera'
+  | 'solo-polaroid'
+  | 'solo-editorial'
+  | 'solo-slim-strip'
+  | 'couple-love-letter'
+  | 'couple-velvet-film'
+  | 'couple-hearts-collage'
+  | 'couple-diptych'
+  | 'couple-postcard'
+  | 'couple-duo-strip';
 
 export interface FrameSlot {
   x: number;
@@ -19,6 +23,7 @@ export interface FrameSlot {
   presentation?: 'plain' | 'polaroid' | 'film' | 'rounded';
   tone?: 'color' | 'mono';
   cropBehavior?: 'cover' | 'contain';
+  side?: 'owner' | 'partner';
 }
 
 export interface FrameTextField {
@@ -30,266 +35,312 @@ export interface FrameTextField {
 
 export interface FrameSpec {
   id: FrameId;
+  mode: FrameMode;
   name: string;
   tagline: string;
+  width: number;
+  height: number;
   decoration: FrameId;
+  backgroundImage?: string;
   cropBehavior: 'cover' | 'contain';
   bg: string;
   fg: string;
   accent: string;
   borderColor: string;
-  footerText: string;
   slots: FrameSlot[];
-  coupleSlots: FrameSlot[];
   textFields: FrameTextField[];
 }
 
-const stackSlots: FrameSlot[] = [
-  { x: 0.1, y: 0.105, width: 0.8, height: 0.16, presentation: 'plain' },
-  { x: 0.1, y: 0.3, width: 0.8, height: 0.16, presentation: 'plain' },
-  { x: 0.1, y: 0.495, width: 0.8, height: 0.16, presentation: 'plain' },
-  { x: 0.1, y: 0.69, width: 0.8, height: 0.16, presentation: 'plain' },
-];
+export const DEFAULT_SOLO_FRAME_ID: FrameId = 'solo-gingham';
+export const DEFAULT_COUPLE_FRAME_ID: FrameId = 'couple-love-letter';
 
 export const FRAMES: FrameSpec[] = [
+  // ======================== SOLO FRAMES ========================
   {
-    id: 'torn-paper',
-    name: 'Torn Booth Strip',
-    tagline: 'The original four-pose strip',
-    decoration: 'torn-paper',
+    id: 'solo-gingham',
+    mode: 'solo',
+    name: 'Blue Gingham',
+    tagline: '9:16 pastel plaid & tulips',
+    width: 900,
+    height: 1600,
+    decoration: 'solo-gingham',
+    backgroundImage: '/assets/aistudio/download__6__acc42da6.jpg',
+    cropBehavior: 'cover',
+    bg: '#EEF4FA',
+    fg: '#2B4865',
+    accent: '#6E9EC1',
+    borderColor: 'rgba(43, 72, 101, 0.22)',
+    slots: [
+      { x: 0.048, y: 0.140, width: 0.430, height: 0.316, rotation: -0.8, presentation: 'plain' },
+      { x: 0.548, y: 0.198, width: 0.382, height: 0.282, rotation: 0.5, presentation: 'plain' },
+      { x: 0.040, y: 0.486, width: 0.396, height: 0.295, rotation: 0.5, presentation: 'plain' },
+      { x: 0.493, y: 0.540, width: 0.420, height: 0.296, rotation: 0.5, presentation: 'plain' },
+    ],
+    textFields: [
+      { id: 'caption', label: 'Your text', placeholder: 'Write a caption or date…', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'solo-botanical',
+    mode: 'solo',
+    name: 'Vintage Botanical',
+    tagline: '9:16 floral & center instant',
+    width: 900,
+    height: 1600,
+    decoration: 'solo-botanical',
+    backgroundImage: '/assets/aistudio/download__3__f528a2b2.jpg',
+    cropBehavior: 'cover',
+    bg: '#EBE2D0',
+    fg: '#3E3328',
+    accent: '#8D735B',
+    borderColor: 'rgba(62, 51, 40, 0.25)',
+    slots: [
+      { x: 0.030, y: 0.155, width: 0.440, height: 0.248, presentation: 'plain' },
+      { x: 0.515, y: 0.055, width: 0.455, height: 0.315, presentation: 'plain' },
+      { x: 0.440, y: 0.422, width: 0.258, height: 0.242, presentation: 'plain' },
+      { x: 0.030, y: 0.445, width: 0.365, height: 0.310, presentation: 'plain' },
+      { x: 0.575, y: 0.688, width: 0.395, height: 0.280, presentation: 'plain' },
+    ],
+    textFields: [
+      { id: 'caption', label: 'Your text', placeholder: 'Add a short note…', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'solo-pink-camera',
+    mode: 'solo',
+    name: 'Pink Camera & Film',
+    tagline: '9:16 camera screen & film strip',
+    width: 900,
+    height: 1600,
+    decoration: 'solo-pink-camera',
+    backgroundImage: '/assets/aistudio/download__5__9b2ad20b.jpg',
+    cropBehavior: 'cover',
+    bg: '#F8DFE6',
+    fg: '#5C3542',
+    accent: '#C46E89',
+    borderColor: 'rgba(92, 53, 66, 0.24)',
+    slots: [
+      { x: 0.082, y: 0.314, width: 0.352, height: 0.160, rotation: 3.6, presentation: 'plain' },
+      { x: 0.624, y: 0.430, width: 0.274, height: 0.112, rotation: 4.5, presentation: 'plain' },
+      { x: 0.605, y: 0.562, width: 0.274, height: 0.112, rotation: 4.5, presentation: 'plain' },
+      { x: 0.586, y: 0.692, width: 0.274, height: 0.112, rotation: 4.5, presentation: 'plain' },
+      { x: 0.567, y: 0.824, width: 0.274, height: 0.112, rotation: 4.5, presentation: 'plain' },
+    ],
+    textFields: [
+      { id: 'caption', label: 'Your text', placeholder: 'Add your custom note…', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'solo-polaroid',
+    mode: 'solo',
+    name: 'Instant Portrait',
+    tagline: '4:5 solo signature card',
+    width: 1080,
+    height: 1350,
+    decoration: 'solo-polaroid',
+    cropBehavior: 'cover',
+    bg: '#FCF9F2',
+    fg: '#2B2623',
+    accent: '#A76D59',
+    borderColor: 'rgba(43, 38, 35, 0.18)',
+    slots: [
+      { x: 0.085, y: 0.075, width: 0.830, height: 0.700, presentation: 'plain' },
+    ],
+    textFields: [
+      { id: 'title', label: 'Title', placeholder: 'Write a title…', defaultValue: '' },
+      { id: 'date', label: 'Date or place', placeholder: 'Optional date or place…', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'solo-editorial',
+    mode: 'solo',
+    name: 'Gallery Mat',
+    tagline: '3:4 museum portrait frame',
+    width: 1080,
+    height: 1440,
+    decoration: 'solo-editorial',
+    cropBehavior: 'cover',
+    bg: '#F2ECE2',
+    fg: '#23201D',
+    accent: '#5E534A',
+    borderColor: 'rgba(35, 32, 29, 0.22)',
+    slots: [
+      { x: 0.125, y: 0.105, width: 0.750, height: 0.670, presentation: 'plain' },
+    ],
+    textFields: [
+      { id: 'title', label: 'Title', placeholder: 'Add your title…', defaultValue: '' },
+      { id: 'subtitle', label: 'Subtitle', placeholder: 'Add a subtitle or date…', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'solo-slim-strip',
+    mode: 'solo',
+    name: 'Slim Booth Strip',
+    tagline: '2:5 tall single-person strip',
+    width: 640,
+    height: 1600,
+    decoration: 'solo-slim-strip',
     cropBehavior: 'cover',
     bg: '#F6F4EF',
-    fg: '#5A534C',
-    accent: '#161412',
-    borderColor: 'rgba(20, 18, 16, 0.35)',
-    footerText: 'OTHER HALF  ·  4 POSES',
-    slots: stackSlots,
-    coupleSlots: [
-      { x: 0.12, y: 0.18, width: 0.76, height: 0.27, presentation: 'plain' },
-      { x: 0.12, y: 0.53, width: 0.76, height: 0.27, presentation: 'plain' },
-    ],
-    textFields: [],
-  },
-  {
-    id: 'classic-instant',
-    name: '11:11 Collage',
-    tagline: 'Asymmetric moments & blue blooms',
-    decoration: 'classic-instant',
-    cropBehavior: 'cover',
-    bg: '#FCFCF8',
-    fg: '#273C55',
-    accent: '#6E9EC1',
-    borderColor: 'rgba(39, 60, 85, 0.2)',
-    footerText: 'MAKE A WISH',
+    fg: '#2A2521',
+    accent: '#7D6A5C',
+    borderColor: 'rgba(42, 37, 33, 0.24)',
     slots: [
-      { x: 0.07, y: 0.2, width: 0.49, height: 0.27, rotation: -2, presentation: 'plain' },
-      { x: 0.59, y: 0.19, width: 0.33, height: 0.2, rotation: 2, presentation: 'plain' },
-      { x: 0.58, y: 0.43, width: 0.34, height: 0.19, rotation: -1, presentation: 'plain' },
-      { x: 0.1, y: 0.56, width: 0.36, height: 0.24, rotation: 1, presentation: 'plain' },
-      { x: 0.52, y: 0.67, width: 0.4, height: 0.18, rotation: -2, presentation: 'plain' },
-    ],
-    coupleSlots: [
-      { x: 0.07, y: 0.2, width: 0.49, height: 0.32, rotation: -2, presentation: 'plain' },
-      { x: 0.52, y: 0.52, width: 0.4, height: 0.28, rotation: 2, presentation: 'plain' },
-    ],
-    textFields: [],
-  },
-  {
-    id: 'scrapbook',
-    name: 'Scrapbook Polaroids',
-    tagline: 'Layered prints with your caption',
-    decoration: 'scrapbook',
-    cropBehavior: 'cover',
-    bg: '#F5F0E5',
-    fg: '#4C4239',
-    accent: '#C49678',
-    borderColor: 'rgba(90, 83, 76, 0.35)',
-    footerText: 'A LITTLE KEEPSAKE',
-    slots: [
-      { x: 0.1, y: 0.16, width: 0.36, height: 0.26, rotation: -5, presentation: 'polaroid' },
-      { x: 0.53, y: 0.22, width: 0.36, height: 0.25, rotation: 4, presentation: 'polaroid' },
-      { x: 0.13, y: 0.52, width: 0.35, height: 0.25, rotation: 3, presentation: 'polaroid' },
-      { x: 0.53, y: 0.56, width: 0.35, height: 0.24, rotation: -4, presentation: 'polaroid' },
-    ],
-    coupleSlots: [
-      { x: 0.1, y: 0.19, width: 0.36, height: 0.39, rotation: -4, presentation: 'polaroid' },
-      { x: 0.54, y: 0.35, width: 0.36, height: 0.39, rotation: 4, presentation: 'polaroid' },
+      { x: 0.110, y: 0.055, width: 0.780, height: 0.255, presentation: 'plain' },
+      { x: 0.110, y: 0.340, width: 0.780, height: 0.255, presentation: 'plain' },
+      { x: 0.110, y: 0.625, width: 0.780, height: 0.255, presentation: 'plain' },
     ],
     textFields: [
-      { id: 'caption', label: 'Caption', placeholder: 'Write a little note…', defaultValue: 'our favorite little moments' },
+      { id: 'caption', label: 'Your text', placeholder: 'Add custom footer text…', defaultValue: '' },
     ],
   },
+
+  // ======================== COUPLE FRAMES ========================
   {
-    id: 'clean-modern',
-    name: 'Photo Mosaic',
-    tagline: 'Color portrait with mono snapshots',
-    decoration: 'clean-modern',
+    id: 'couple-love-letter',
+    mode: 'couple',
+    name: 'Love Letter & Kisses',
+    tagline: '9:16 wax seal & plushie collage',
+    width: 900,
+    height: 1600,
+    decoration: 'couple-love-letter',
+    backgroundImage: '/assets/aistudio/Love__d29f3cc4.jpg',
     cropBehavior: 'cover',
-    bg: '#F4F2ED',
-    fg: '#262522',
-    accent: '#5E6B63',
-    borderColor: 'rgba(22, 20, 18, 0.18)',
-    footerText: 'THE GOOD DAYS',
+    bg: '#F4EBD9',
+    fg: '#6E2626',
+    accent: '#9E2B2B',
+    borderColor: 'rgba(110, 38, 38, 0.24)',
     slots: [
-      { x: 0.32, y: 0.31, width: 0.4, height: 0.31, presentation: 'plain' },
-      { x: 0.07, y: 0.16, width: 0.29, height: 0.17, presentation: 'plain', tone: 'mono' },
-      { x: 0.65, y: 0.16, width: 0.28, height: 0.17, presentation: 'plain', tone: 'mono' },
-      { x: 0.07, y: 0.68, width: 0.29, height: 0.17, presentation: 'plain', tone: 'mono' },
-      { x: 0.65, y: 0.68, width: 0.28, height: 0.17, presentation: 'plain', tone: 'mono' },
-    ],
-    coupleSlots: [
-      { x: 0.1, y: 0.22, width: 0.8, height: 0.43, presentation: 'plain' },
-      { x: 0.22, y: 0.7, width: 0.56, height: 0.17, presentation: 'plain', tone: 'mono' },
+      { x: 0.482, y: 0.190, width: 0.452, height: 0.258, presentation: 'plain', side: 'owner' },
+      { x: 0.478, y: 0.486, width: 0.432, height: 0.236, presentation: 'plain', side: 'partner' },
+      { x: 0.080, y: 0.440, width: 0.288, height: 0.118, presentation: 'plain', side: 'owner' },
+      { x: 0.080, y: 0.568, width: 0.288, height: 0.118, presentation: 'plain', side: 'partner' },
+      { x: 0.080, y: 0.696, width: 0.288, height: 0.118, presentation: 'plain', side: 'owner' },
     ],
     textFields: [
-      { id: 'names', label: 'Names', placeholder: 'Two names', defaultValue: 'YOU + ME' },
-      { id: 'date', label: 'Date', placeholder: 'A date to remember', defaultValue: 'A DAY TO KEEP' },
+      { id: 'title', label: 'Your text', placeholder: 'Names or short note…', defaultValue: '' },
+      { id: 'date', label: 'Date', placeholder: 'Optional date…', defaultValue: '' },
     ],
   },
   {
-    id: 'double-grid',
-    name: 'Pink Floral',
-    tagline: 'Warm paper, petals & hearts',
-    decoration: 'double-grid',
+    id: 'couple-velvet-film',
+    mode: 'couple',
+    name: 'Velvet Film & Cherries',
+    tagline: '9:16 burgundy velvet & bow',
+    width: 900,
+    height: 1600,
+    decoration: 'couple-velvet-film',
+    backgroundImage: '/assets/aistudio/download__4__003ce2f3.jpg',
     cropBehavior: 'cover',
-    bg: '#F8E7E8',
-    fg: '#793D53',
-    accent: '#C46E89',
-    borderColor: 'rgba(121, 61, 83, 0.25)',
-    footerText: 'BLOOM TOGETHER',
+    bg: '#4A1219',
+    fg: '#5C1B22',
+    accent: '#8D232E',
+    borderColor: 'rgba(74, 18, 25, 0.35)',
     slots: [
-      { x: 0.1, y: 0.17, width: 0.36, height: 0.23, rotation: -3, presentation: 'rounded' },
-      { x: 0.55, y: 0.16, width: 0.34, height: 0.28, rotation: 2, presentation: 'rounded' },
-      { x: 0.12, y: 0.48, width: 0.34, height: 0.28, rotation: 2, presentation: 'rounded' },
-      { x: 0.55, y: 0.53, width: 0.34, height: 0.22, rotation: -2, presentation: 'rounded' },
-      { x: 0.35, y: 0.78, width: 0.3, height: 0.12, presentation: 'rounded' },
-    ],
-    coupleSlots: [
-      { x: 0.11, y: 0.2, width: 0.35, height: 0.33, rotation: -3, presentation: 'rounded' },
-      { x: 0.54, y: 0.42, width: 0.35, height: 0.33, rotation: 3, presentation: 'rounded' },
-    ],
-    textFields: [],
-  },
-  {
-    id: 'cinema-letterbox',
-    name: 'Love Letter',
-    tagline: 'Warm stationery & layered prints',
-    decoration: 'cinema-letterbox',
-    cropBehavior: 'cover',
-    bg: '#F4E9D1',
-    fg: '#633C35',
-    accent: '#A74F48',
-    borderColor: 'rgba(99, 60, 53, 0.25)',
-    footerText: 'SEALED WITH CARE',
-    slots: [
-      { x: 0.42, y: 0.2, width: 0.47, height: 0.27, rotation: 2, presentation: 'plain' },
-      { x: 0.12, y: 0.38, width: 0.34, height: 0.21, rotation: -4, presentation: 'polaroid' },
-      { x: 0.48, y: 0.55, width: 0.4, height: 0.23, rotation: -2, presentation: 'plain' },
-      { x: 0.12, y: 0.68, width: 0.29, height: 0.18, rotation: 3, presentation: 'polaroid' },
-    ],
-    coupleSlots: [
-      { x: 0.08, y: 0.25, width: 0.38, height: 0.34, rotation: -4, presentation: 'polaroid' },
-      { x: 0.54, y: 0.4, width: 0.38, height: 0.34, rotation: 3, presentation: 'polaroid' },
+      { x: 0.082, y: 0.176, width: 0.394, height: 0.168, rotation: -3.5, presentation: 'plain', side: 'owner' },
+      { x: 0.105, y: 0.369, width: 0.394, height: 0.168, rotation: -3.5, presentation: 'plain', side: 'owner' },
+      { x: 0.128, y: 0.562, width: 0.394, height: 0.168, rotation: -3.5, presentation: 'plain', side: 'partner' },
+      { x: 0.151, y: 0.755, width: 0.394, height: 0.168, rotation: -3.5, presentation: 'plain', side: 'partner' },
     ],
     textFields: [
-      { id: 'letter', label: 'Letter note', placeholder: 'A short note', defaultValue: 'always, in every little moment' },
+      { id: 'note', label: 'Your note', placeholder: 'Write a personal note…', defaultValue: '' },
     ],
   },
   {
-    id: 'vintage-film',
-    name: 'Camera & Film',
-    tagline: 'Pink scrapbook with a film reel',
-    decoration: 'vintage-film',
+    id: 'couple-hearts-collage',
+    mode: 'couple',
+    name: 'Hearts & Sheet Music',
+    tagline: '9:16 scattered hearts & floral',
+    width: 900,
+    height: 1600,
+    decoration: 'couple-hearts-collage',
+    backgroundImage: '/assets/aistudio/download__2__ae03cbee.jpg',
     cropBehavior: 'cover',
-    bg: '#F7E5E8',
-    fg: '#503D3C',
-    accent: '#AD6269',
-    borderColor: 'rgba(80, 61, 60, 0.35)',
-    footerText: 'ROLLING MEMORIES',
+    bg: '#F4EFE4',
+    fg: '#5B2C2E',
+    accent: '#B64648',
+    borderColor: 'rgba(91, 44, 46, 0.24)',
     slots: [
-      { x: 0.55, y: 0.18, width: 0.32, height: 0.15, rotation: -1, presentation: 'film' },
-      { x: 0.55, y: 0.37, width: 0.32, height: 0.15, rotation: 1, presentation: 'film' },
-      { x: 0.55, y: 0.56, width: 0.32, height: 0.15, rotation: -1, presentation: 'film' },
-      { x: 0.55, y: 0.75, width: 0.32, height: 0.15, rotation: 1, presentation: 'film' },
+      { x: 0.452, y: 0.018, width: 0.520, height: 0.200, rotation: 3.5, presentation: 'plain', side: 'owner' },
+      { x: 0.024, y: 0.115, width: 0.495, height: 0.315, presentation: 'plain', side: 'partner' },
+      { x: 0.592, y: 0.260, width: 0.390, height: 0.376, presentation: 'plain', side: 'owner' },
+      { x: 0.018, y: 0.438, width: 0.555, height: 0.324, presentation: 'plain', side: 'partner' },
+      { x: 0.022, y: 0.772, width: 0.810, height: 0.220, presentation: 'plain', side: 'owner' },
     ],
-    coupleSlots: [
-      { x: 0.55, y: 0.23, width: 0.33, height: 0.25, presentation: 'film' },
-      { x: 0.55, y: 0.57, width: 0.33, height: 0.25, presentation: 'film' },
+    textFields: [
+      { id: 'caption', label: 'Your text', placeholder: 'Add names or a message…', defaultValue: '' },
     ],
-    textFields: [],
   },
   {
-    id: 'notebook-grid',
-    name: 'Blueprint Notes',
-    tagline: 'Architectural grid & ink accents',
-    decoration: 'notebook-grid',
-    cropBehavior: 'cover',
-    bg: '#E8EFF2',
-    fg: '#29475A',
-    accent: '#467C91',
-    borderColor: 'rgba(41, 71, 90, 0.25)',
-    footerText: 'MOMENTS, MAPPED',
-    slots: [
-      { x: 0.11, y: 0.18, width: 0.35, height: 0.25, presentation: 'plain' },
-      { x: 0.54, y: 0.18, width: 0.35, height: 0.25, presentation: 'plain' },
-      { x: 0.11, y: 0.53, width: 0.35, height: 0.25, presentation: 'plain' },
-      { x: 0.54, y: 0.53, width: 0.35, height: 0.25, presentation: 'plain' },
-    ],
-    coupleSlots: [
-      { x: 0.1, y: 0.22, width: 0.36, height: 0.5, presentation: 'plain' },
-      { x: 0.54, y: 0.22, width: 0.36, height: 0.5, presentation: 'plain' },
-    ],
-    textFields: [],
-  },
-  {
-    id: 'postage-stamp',
-    name: 'Postcard Duo',
-    tagline: 'Two big prints & airmail details',
-    decoration: 'postage-stamp',
+    id: 'couple-diptych',
+    mode: 'couple',
+    name: 'Side-by-Side Diptych',
+    tagline: '4:3 wide couple gallery frame',
+    width: 1400,
+    height: 1050,
+    decoration: 'couple-diptych',
     cropBehavior: 'cover',
     bg: '#F5F1E8',
-    fg: '#384D65',
-    accent: '#B84A39',
-    borderColor: 'rgba(43, 76, 126, 0.35)',
-    footerText: 'SENT WITH LOVE',
+    fg: '#26221F',
+    accent: '#8E4942',
+    borderColor: 'rgba(38, 34, 31, 0.2)',
     slots: [
-      { x: 0.08, y: 0.23, width: 0.4, height: 0.39, rotation: -2, presentation: 'polaroid' },
-      { x: 0.52, y: 0.35, width: 0.4, height: 0.39, rotation: 2, presentation: 'polaroid' },
-    ],
-    coupleSlots: [
-      { x: 0.08, y: 0.24, width: 0.4, height: 0.43, rotation: -2, presentation: 'polaroid' },
-      { x: 0.52, y: 0.31, width: 0.4, height: 0.43, rotation: 2, presentation: 'polaroid' },
+      { x: 0.060, y: 0.110, width: 0.415, height: 0.680, presentation: 'plain', side: 'owner' },
+      { x: 0.525, y: 0.110, width: 0.415, height: 0.680, presentation: 'plain', side: 'partner' },
     ],
     textFields: [
-      { id: 'postcard', label: 'Postcard message', placeholder: 'A tiny message', defaultValue: 'wish you were here' },
+      { id: 'title', label: 'Title', placeholder: 'Names or title…', defaultValue: '' },
+      { id: 'date', label: 'Date', placeholder: 'Optional date…', defaultValue: '' },
     ],
   },
   {
-    id: 'duo-archive',
-    name: 'Gallery Story',
-    tagline: 'Modern editorial with a bold title',
-    decoration: 'duo-archive',
+    id: 'couple-postcard',
+    mode: 'couple',
+    name: 'Airmail Postcard',
+    tagline: '5:4 wide keepsake postcard',
+    width: 1350,
+    height: 1080,
+    decoration: 'couple-postcard',
     cropBehavior: 'cover',
-    bg: '#EEEAE3',
-    fg: '#2A2521',
-    accent: '#3E5A50',
-    borderColor: 'rgba(42, 37, 33, 0.35)',
-    footerText: 'A STORY IN FOUR FRAMES',
+    bg: '#F8F4EC',
+    fg: '#33485E',
+    accent: '#B84A39',
+    borderColor: 'rgba(51, 72, 94, 0.28)',
     slots: [
-      { x: 0.09, y: 0.2, width: 0.39, height: 0.31, presentation: 'plain' },
-      { x: 0.53, y: 0.2, width: 0.38, height: 0.2, presentation: 'plain' },
-      { x: 0.53, y: 0.48, width: 0.38, height: 0.2, presentation: 'plain' },
-      { x: 0.2, y: 0.65, width: 0.63, height: 0.19, presentation: 'plain' },
-    ],
-    coupleSlots: [
-      { x: 0.1, y: 0.22, width: 0.37, height: 0.5, presentation: 'plain' },
-      { x: 0.53, y: 0.22, width: 0.37, height: 0.5, presentation: 'plain' },
+      { x: 0.075, y: 0.150, width: 0.400, height: 0.610, rotation: -2.5, presentation: 'polaroid', side: 'owner' },
+      { x: 0.525, y: 0.180, width: 0.400, height: 0.610, rotation: 2.5, presentation: 'polaroid', side: 'partner' },
     ],
     textFields: [
-      { id: 'title', label: 'Title', placeholder: 'Give your story a title', defaultValue: 'THE TWO OF US' },
+      { id: 'message', label: 'Postcard note', placeholder: 'Write your message…', defaultValue: '' },
+      { id: 'date', label: 'Date', placeholder: 'Optional date…', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'couple-duo-strip',
+    mode: 'couple',
+    name: 'Torn Duo Card',
+    tagline: '5:7 stacked couple card',
+    width: 1000,
+    height: 1400,
+    decoration: 'couple-duo-strip',
+    cropBehavior: 'cover',
+    bg: '#F6F4EF',
+    fg: '#2B2623',
+    accent: '#7D6A5C',
+    borderColor: 'rgba(43, 38, 35, 0.24)',
+    slots: [
+      { x: 0.105, y: 0.095, width: 0.790, height: 0.365, presentation: 'plain', side: 'owner' },
+      { x: 0.105, y: 0.495, width: 0.790, height: 0.365, presentation: 'plain', side: 'partner' },
+    ],
+    textFields: [
+      { id: 'title', label: 'Title', placeholder: 'Add names or a note…', defaultValue: '' },
+      { id: 'date', label: 'Date', placeholder: 'Optional date…', defaultValue: '' },
     ],
   },
 ];
+
+export const SOLO_FRAMES: FrameSpec[] = FRAMES.filter((frame) => frame.mode === 'solo');
+export const COUPLE_FRAMES: FrameSpec[] = FRAMES.filter((frame) => frame.mode === 'couple');
 
 export const FRAME_MAP: Record<FrameId, FrameSpec> = FRAMES.reduce(
   (acc, frame) => {
@@ -299,55 +350,77 @@ export const FRAME_MAP: Record<FrameId, FrameSpec> = FRAMES.reduce(
   {} as Record<FrameId, FrameSpec>,
 );
 
-export function getFrameSpec(id?: string | null): FrameSpec {
+const LEGACY_FRAME_ALIASES: Record<string, FrameId> = {
+  'torn-paper': 'couple-duo-strip',
+  'classic-instant': 'couple-postcard',
+  'vintage-film': 'solo-pink-camera',
+  'scrapbook': 'couple-velvet-film',
+  'clean-modern': 'couple-diptych',
+  'double-grid': 'solo-gingham',
+  'cinema-letterbox': 'couple-love-letter',
+  'notebook-grid': 'solo-editorial',
+  'postage-stamp': 'couple-postcard',
+  'duo-archive': 'couple-hearts-collage',
+};
+
+export function getFramesByMode(mode: FrameMode): FrameSpec[] {
+  return mode === 'solo' ? SOLO_FRAMES : COUPLE_FRAMES;
+}
+
+export function getFrameSpec(id?: string | null, fallbackMode: FrameMode = 'solo'): FrameSpec {
   if (id && id in FRAME_MAP) {
     return FRAME_MAP[id as FrameId];
   }
-  return FRAMES[0];
+  if (id && id in LEGACY_FRAME_ALIASES) {
+    return FRAME_MAP[LEGACY_FRAME_ALIASES[id]];
+  }
+  return fallbackMode === 'couple' ? FRAME_MAP[DEFAULT_COUPLE_FRAME_ID] : FRAME_MAP[DEFAULT_SOLO_FRAME_ID];
 }
 
 export function getFrameTextDefaults(frame: FrameSpec): Record<string, string> {
   return Object.fromEntries(frame.textFields.map((field) => [field.id, field.defaultValue]));
 }
 
+export function sanitizeFrameTextValue(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\x00-\x1F\x7F]/g, '').trim().slice(0, 60);
+}
+
 export function getFrameBackgroundSvg(frame: FrameSpec): string {
+  const w = frame.width;
+  const h = frame.height;
   let pattern = '';
+
   switch (frame.decoration) {
-    case 'classic-instant':
-      pattern = `<pattern id="paper" width="48" height="48" patternUnits="userSpaceOnUse"><rect width="24" height="48" fill="#E9F1F8"/><rect x="24" width="24" height="48" fill="#F8FAFC"/><path d="M0 24h48" stroke="#E1EBF4" stroke-width="8"/></pattern>`;
+    case 'solo-polaroid':
+      pattern = `<pattern id="paper" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="5" cy="7" r="1" fill="#8C7E70" opacity=".09"/><circle cx="20" cy="24" r="1" fill="#fff" opacity=".5"/></pattern>`;
       break;
-    case 'scrapbook':
-      pattern = `<pattern id="paper" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M0 8h42M0 30h42" stroke="#B89F83" stroke-width="1" opacity=".17"/><circle cx="7" cy="19" r="1.2" fill="#91785D" opacity=".2"/></pattern>`;
+    case 'solo-editorial':
+      pattern = `<pattern id="paper" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M0 18h36" stroke="#8C7E70" stroke-width="1" opacity=".07"/></pattern>`;
       break;
-    case 'clean-modern':
-      pattern = `<pattern id="paper" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#64736A" opacity=".14"/></pattern>`;
-      break;
-    case 'double-grid':
-      pattern = `<pattern id="paper" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M0 35L35 0" stroke="#C46E89" stroke-width="2" opacity=".12"/><circle cx="8" cy="10" r="2" fill="#fff" opacity=".6"/></pattern>`;
-      break;
-    case 'cinema-letterbox':
-      pattern = `<pattern id="paper" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M0 12h44M0 36h44" stroke="#8D6856" stroke-width="1.2" opacity=".17"/><circle cx="8" cy="23" r="1" fill="#775649" opacity=".14"/></pattern>`;
-      break;
-    case 'vintage-film':
-      pattern = `<pattern id="paper" width="46" height="46" patternUnits="userSpaceOnUse"><path d="M-10 46L46-10M14 56L56 14" stroke="#B86F78" stroke-width="3" opacity=".1"/><circle cx="34" cy="34" r="2" fill="#fff" opacity=".4"/></pattern>`;
-      break;
-    case 'notebook-grid':
-      pattern = `<pattern id="paper" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#78A3B4" stroke-width="1.5" opacity=".28"/></pattern>`;
-      break;
-    case 'postage-stamp':
-      pattern = `<pattern id="paper" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M0 12h48M0 36h48" stroke="#7186A0" stroke-width="1" opacity=".13"/><circle cx="24" cy="24" r="1.4" fill="#A74F48" opacity=".2"/></pattern>`;
-      break;
-    case 'duo-archive':
-      pattern = `<linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".24"/><stop offset="1" stop-color="#C8BFAF" stop-opacity=".12"/></linearGradient>`;
-      break;
-    case 'torn-paper':
+    case 'solo-slim-strip':
       pattern = `<pattern id="paper" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="4" cy="6" r="1" fill="#61584D" opacity=".1"/><circle cx="19" cy="22" r="1" fill="#fff" opacity=".45"/></pattern>`;
       break;
+    case 'couple-diptych':
+      pattern = `<pattern id="paper" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1" fill="#7C6D60" opacity=".09"/></pattern>`;
+      break;
+    case 'couple-postcard':
+      pattern = `<pattern id="paper" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M0 12h48M0 36h48" stroke="#7186A0" stroke-width="1" opacity=".12"/></pattern>`;
+      break;
+    case 'couple-duo-strip':
+      pattern = `<pattern id="paper" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="4" cy="6" r="1" fill="#61584D" opacity=".1"/><circle cx="19" cy="22" r="1" fill="#fff" opacity=".45"/></pattern>`;
+      break;
+    default:
+      pattern = `<pattern id="paper" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#000" opacity=".04"/></pattern>`;
+      break;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400" width="1000" height="1400"><defs>${pattern}</defs><rect width="1000" height="1400" fill="${frame.bg}"/><rect width="1000" height="1400" fill="url(#paper)"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>${pattern}</defs><rect width="${w}" height="${h}" fill="${frame.bg}"/><rect width="${w}" height="${h}" fill="url(#paper)"/></svg>`;
 }
 
 export function getFrameBackgroundDataUrl(frame: FrameSpec): string {
+  if (frame.backgroundImage) {
+    return frame.backgroundImage;
+  }
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(getFrameBackgroundSvg(frame))}`;
 }
 
@@ -364,93 +437,158 @@ function escapeXml(value: string): string {
   });
 }
 
-function flower(x: number, y: number, color: string, scale = 1): string {
-  return `<g transform="translate(${x} ${y}) scale(${scale})" fill="${color}" stroke="#fff" stroke-width="3">
-    <path d="M0-28C22-62 45-28 18-8C55-11 48 25 8 15C28 49-7 58-15 17C-34 51-61 24-23 5C-63-3-47-39-12-17Z"/>
-    <circle r="9" fill="#E8C77A" stroke="none"/>
-  </g>`;
-}
-
 export function getFrameOverlaySvg(
   frame: FrameSpec,
   textValues: Record<string, string> = {},
 ): string {
-  const field = (id: string) => escapeXml(textValues[id] || frame.textFields.find((item) => item.id === id)?.defaultValue || '');
-  const commonFooter = `<text x="500" y="1350" text-anchor="middle" fill="${frame.fg}" font-family="Arial, sans-serif" font-size="28" font-weight="700" letter-spacing="3">${escapeXml(frame.footerText)}</text>`;
+  const w = frame.width;
+  const h = frame.height;
+  const field = (id: string) => {
+    const raw = textValues[id] ?? '';
+    return escapeXml(sanitizeFrameTextValue(raw));
+  };
+
   let artwork = '';
 
   switch (frame.decoration) {
-    case 'torn-paper':
+    case 'solo-gingham': {
+      const caption = field('caption');
+      if (caption) {
+        artwork = `
+          <rect x="${w * 0.25}" y="${h * 0.946}" width="${w * 0.50}" height="${h * 0.04}" rx="12" fill="#F4F8FC" opacity="0.96"/>
+          <text x="${w / 2}" y="${h * 0.972}" text-anchor="middle" fill="${frame.fg}" font-family="Georgia, serif" font-size="28" font-style="italic">${caption}</text>
+        `;
+      }
+      break;
+    }
+    case 'solo-botanical': {
+      const caption = field('caption');
+      if (caption) {
+        artwork = `
+          <rect x="${w * 0.20}" y="${h * 0.935}" width="${w * 0.60}" height="${h * 0.044}" rx="10" fill="#F7F1E5" opacity="0.92"/>
+          <text x="${w / 2}" y="${h * 0.964}" text-anchor="middle" fill="${frame.fg}" font-family="Georgia, serif" font-size="27" font-style="italic">${caption}</text>
+        `;
+      }
+      break;
+    }
+    case 'solo-pink-camera': {
+      const caption = field('caption');
+      if (caption) {
+        artwork = `
+          <rect x="${w * 0.08}" y="${h * 0.92}" width="${w * 0.44}" height="${h * 0.046}" rx="12" fill="#FFF7F9" opacity="0.94"/>
+          <text x="${w * 0.30}" y="${h * 0.950}" text-anchor="middle" fill="${frame.fg}" font-family="Georgia, serif" font-size="25" font-style="italic">${caption}</text>
+        `;
+      }
+      break;
+    }
+    case 'solo-polaroid': {
+      const title = field('title');
+      const date = field('date');
+      artwork = `<rect x="34" y="34" width="${w - 68}" height="${h - 68}" fill="none" stroke="${frame.borderColor}" stroke-width="2"/>`;
+      if (title) {
+        artwork += `<text x="${w / 2}" y="${h * 0.855}" text-anchor="middle" fill="${frame.fg}" font-family="Georgia, serif" font-size="44" font-style="italic">${title}</text>`;
+      }
+      if (date) {
+        artwork += `<text x="${w / 2}" y="${h * 0.915}" text-anchor="middle" fill="${frame.accent}" font-family="Arial, sans-serif" font-size="24" font-weight="600" letter-spacing="4">${date}</text>`;
+      }
+      break;
+    }
+    case 'solo-editorial': {
+      const title = field('title');
+      const subtitle = field('subtitle');
+      artwork = `<rect x="46" y="46" width="${w - 92}" height="${h - 92}" fill="none" stroke="${frame.borderColor}" stroke-width="2"/>
+        <rect x="${w * 0.12}" y="${h * 0.10}" width="${w * 0.76}" height="${h * 0.68}" fill="none" stroke="${frame.accent}" stroke-width="1.5" opacity="0.5"/>`;
+      if (title) {
+        artwork += `<text x="${w / 2}" y="${h * 0.855}" text-anchor="middle" fill="${frame.fg}" font-family="Arial, sans-serif" font-size="36" font-weight="700" letter-spacing="5">${title}</text>`;
+      }
+      if (subtitle) {
+        artwork += `<text x="${w / 2}" y="${h * 0.905}" text-anchor="middle" fill="${frame.accent}" font-family="Georgia, serif" font-size="26" font-style="italic">${subtitle}</text>`;
+      }
+      break;
+    }
+    case 'solo-slim-strip': {
+      const caption = field('caption');
+      artwork = `<path d="M16 24l36-8 40 10 38-9 42 10 44-11 42 10 44-9 42 11 40-10 44 10 42-9 44 11 42-10 40 8" fill="none" stroke="#C9C1B5" stroke-width="6" opacity=".75"/>`;
+      if (caption) {
+        artwork += `<text x="${w / 2}" y="${h * 0.94}" text-anchor="middle" fill="${frame.fg}" font-family="Georgia, serif" font-size="28" font-style="italic">${caption}</text>`;
+      }
+      break;
+    }
+    case 'couple-love-letter': {
+      const title = field('title');
+      const date = field('date');
+      const combined = [title, date].filter(Boolean).join(' · ');
+      if (combined) {
+        artwork = `
+          <rect x="${w * 0.08}" y="${h * 0.935}" width="${w * 0.44}" height="${h * 0.044}" rx="10" fill="#FBF5EA" opacity="0.94"/>
+          <text x="${w * 0.30}" y="${h * 0.964}" text-anchor="middle" fill="${frame.fg}" font-family="Georgia, serif" font-size="25" font-style="italic">${combined}</text>
+        `;
+      }
+      break;
+    }
+    case 'couple-velvet-film': {
+      const note = field('note');
+      if (note) {
+        artwork = `
+          <rect x="${w * 0.56}" y="${h * 0.875}" width="${w * 0.38}" height="${h * 0.046}" rx="10" fill="#FBF5EA" opacity="0.93"/>
+          <text x="${w * 0.75}" y="${h * 0.905}" text-anchor="middle" fill="${frame.fg}" font-family="Georgia, serif" font-size="24" font-style="italic">${note}</text>
+        `;
+      }
+      break;
+    }
+    case 'couple-hearts-collage': {
+      const caption = field('caption');
+      if (caption) {
+        artwork = `
+          <rect x="${w * 0.14}" y="${h * 0.935}" width="${w * 0.62}" height="${h * 0.044}" rx="10" fill="#FCF9F2" opacity="0.92"/>
+          <text x="${w * 0.45}" y="${h * 0.964}" text-anchor="middle" fill="${frame.fg}" font-family="Georgia, serif" font-size="26" font-style="italic">${caption}</text>
+        `;
+      }
+      break;
+    }
+    case 'couple-diptych': {
+      const title = field('title');
+      const date = field('date');
+      artwork = `<rect x="34" y="34" width="${w - 68}" height="${h - 68}" fill="none" stroke="${frame.borderColor}" stroke-width="2"/>`;
+      if (title) {
+        artwork += `<text x="${w / 2}" y="${h * 0.875}" text-anchor="middle" fill="${frame.fg}" font-family="Georgia, serif" font-size="40" font-style="italic">${title}</text>`;
+      }
+      if (date) {
+        artwork += `<text x="${w / 2}" y="${h * 0.935}" text-anchor="middle" fill="${frame.accent}" font-family="Arial, sans-serif" font-size="22" font-weight="600" letter-spacing="4">${date}</text>`;
+      }
+      break;
+    }
+    case 'couple-postcard': {
+      const message = field('message');
+      const date = field('date');
+      artwork = `
+        <rect x="32" y="32" width="${w - 64}" height="${h - 64}" rx="18" fill="none" stroke="${frame.accent}" stroke-width="6" stroke-dasharray="2 16" stroke-linecap="round"/>
+        <path d="M${w - 140} 58h86v96h-86z" fill="none" stroke="${frame.accent}" stroke-width="3.5"/>
+        <path d="M${w - 97} 102c6-13 20-12 22 2-1 11-11 17-22 25-11-8-21-14-22-25 2-14 16-15 22-2z" fill="${frame.accent}"/>
+      `;
+      if (message) {
+        artwork += `<text x="${w * 0.08}" y="${h * 0.895}" fill="${frame.fg}" font-family="Georgia, serif" font-size="34" font-style="italic">${message}</text>`;
+      }
+      if (date) {
+        artwork += `<text x="${w * 0.92}" y="${h * 0.895}" text-anchor="end" fill="${frame.accent}" font-family="Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="3">${date}</text>`;
+      }
+      break;
+    }
+    case 'couple-duo-strip': {
+      const title = field('title');
+      const date = field('date');
       artwork = `<path d="M20 35l38-10 42 13 40-12 44 14 48-15 47 14 45-12 48 13 45-14 46 12 45-11 48 13 48-11 45 12 46-9" fill="none" stroke="#C9C1B5" stroke-width="8" opacity=".8"/>`;
+      if (title) {
+        artwork += `<text x="${w / 2}" y="${h * 0.915}" text-anchor="middle" fill="${frame.fg}" font-family="Georgia, serif" font-size="36" font-style="italic">${title}</text>`;
+      }
+      if (date) {
+        artwork += `<text x="${w / 2}" y="${h * 0.955}" text-anchor="middle" fill="${frame.accent}" font-family="Arial, sans-serif" font-size="21" font-weight="600" letter-spacing="4">${date}</text>`;
+      }
       break;
-    case 'classic-instant':
-      artwork = `<text x="500" y="112" text-anchor="middle" fill="${frame.fg}" font-family="Arial, sans-serif" font-size="88" font-weight="800" letter-spacing="8">11:11</text>
-        <path d="M130 151C101 131 68 87 85 73C104 58 133 105 130 151Z" fill="#AAC9DE" stroke="#fff" stroke-width="6"/>
-        <path d="M130 151C159 131 192 87 175 73C156 58 127 105 130 151Z" fill="#AAC9DE" stroke="#fff" stroke-width="6"/>
-        <path d="M130 137l24 14-24 18-24-18z" fill="#6E9EC1" stroke="#fff" stroke-width="5"/>
-        <path d="M118 160l-27 70 27-9 24-58m-4-3 40 70 17-17-40-62" fill="#8BB7D4" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
-        ${flower(880, 120, '#85AFCB', 0.8)}${flower(470, 1240, '#85AFCB', 0.62)}
-        <path d="M760 1120c28-42 45-42 72 0-27 39-44 39-72 0m72 0c28-42 45-42 72 0-27 39-44 39-72 0" fill="none" stroke="#729FC1" stroke-width="8"/>`;
-      break;
-    case 'scrapbook':
-      artwork = `<path d="M110 100l65 25-42 80-65-25zM810 103l65-24 34 82-66 26z" fill="#D6B79A" opacity=".8"/>
-        <text x="500" y="1280" text-anchor="middle" fill="${frame.fg}" font-family="Georgia, serif" font-size="32" font-style="italic">${field('caption')}</text>
-        <path d="M130 890c18-30 52-28 62 4-5 28-29 46-62 65-32-19-57-37-62-65 10-32 44-34 62-4z" fill="#C77B75"/>`;
-      break;
-    case 'clean-modern':
-      artwork = `<rect x="95" y="74" width="810" height="48" rx="8" fill="#252522"/>
-        <text x="500" y="108" text-anchor="middle" fill="#F7F5F0" font-family="Arial, sans-serif" font-size="21" font-weight="700" letter-spacing="4">${field('names')}</text>
-        <text x="500" y="1300" text-anchor="middle" fill="${frame.fg}" font-family="Arial, sans-serif" font-size="24" letter-spacing="3">${field('date')}</text>`;
-      break;
-    case 'double-grid':
-      artwork = `<path d="M110 105c16-34 53-34 67 0 14-34 51-34 67 0 0 36-67 78-67 78s-67-42-67-78z" fill="#D47C92"/>
-        ${flower(850, 117, '#D88CA0', 0.66)}${flower(126, 1235, '#E0A2A9', 0.72)}
-        <path d="M790 1080l14 25 28 4-21 20 5 28-26-13-25 13 5-28-20-20 27-4z" fill="#F4B9C1"/>
-        <path d="M280 1060c10-20 34-18 40 4-4 18-20 28-40 42-19-14-36-24-40-42 6-22 30-24 40-4z" fill="#C76883"/>`;
-      break;
-    case 'cinema-letterbox':
-      artwork = `<path d="M0 0h1000v45H0zM0 1030h1000v10H0z" fill="#80534A" opacity=".14"/>
-        <path d="M90 100l58 46 57-46" fill="none" stroke="#A74F48" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M850 115c13-23 38-20 43 4-3 20-21 30-43 45-21-15-39-25-43-45 5-24 30-27 43-4z" fill="#A74F48"/>
-        <text x="500" y="1270" text-anchor="middle" fill="${frame.fg}" font-family="Georgia, serif" font-size="30" font-style="italic">${field('letter')}</text>
-        <path d="M120 1115c115 35 230 35 345 0" fill="none" stroke="#B97A63" stroke-width="5" stroke-dasharray="4 14"/>`;
-      break;
-    case 'vintage-film':
-      artwork = `<rect x="92" y="245" width="355" height="760" rx="42" fill="#D7C8B2" stroke="#8C7772" stroke-width="18"/>
-        <rect x="125" y="278" width="289" height="344" rx="16" fill="#B7A598" stroke="#806D66" stroke-width="8"/>
-        <circle cx="270" cy="767" r="95" fill="#B7A598" stroke="#806D66" stroke-width="16"/>
-        <circle cx="270" cy="767" r="56" fill="#85756D"/>
-        <circle cx="392" cy="675" r="25" fill="#85756D"/><circle cx="392" cy="745" r="17" fill="#85756D"/>
-        <circle cx="392" cy="805" r="12" fill="#85756D"/>
-        <text x="270" y="930" text-anchor="middle" fill="#594B47" font-family="Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="6">SNAP</text>
-        <path d="M130 1100c30-50 72-50 102 0m-102 0c30 50 72 50 102 0" fill="none" stroke="#B86F78" stroke-width="9"/>`;
-      break;
-    case 'notebook-grid':
-      artwork = `<defs><pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="#A9C3CC" stroke-width="2" opacity=".45"/></pattern></defs>
-        <rect x="0" y="0" width="1000" height="1400" fill="url(#grid)"/>
-        <path d="M48 120h110m-24-24 24 24-24 24" fill="none" stroke="${frame.accent}" stroke-width="8" stroke-linecap="round"/>
-        <circle cx="830" cy="117" r="46" fill="none" stroke="${frame.accent}" stroke-width="7"/><path d="M806 117h48m-24-24v48" stroke="${frame.accent}" stroke-width="6"/>`;
-      break;
-    case 'postage-stamp':
-      artwork = `<rect x="38" y="58" width="924" height="1270" rx="24" fill="none" stroke="${frame.accent}" stroke-width="8" stroke-dasharray="2 18" stroke-linecap="round"/>
-        <path d="M800 78h130v150H800z" fill="none" stroke="${frame.accent}" stroke-width="5"/>
-        <path d="M820 98h90v110h-90z" fill="none" stroke="${frame.accent}" stroke-width="3"/>
-        <path d="M836 150c9-18 27-16 31 3-2 15-15 23-31 34-15-11-28-19-31-34 4-19 22-21 31-3z" fill="${frame.accent}"/>
-        <text x="180" y="1270" fill="${frame.fg}" font-family="Georgia, serif" font-size="30" font-style="italic">${field('postcard')}</text>`;
-      break;
-    case 'duo-archive':
-      artwork = `<rect x="0" y="0" width="1000" height="160" fill="${frame.accent}"/>
-        <text x="70" y="106" fill="#F4F0E8" font-family="Arial, sans-serif" font-size="45" font-weight="700" letter-spacing="6">${field('title')}</text>
-        <path d="M80 1210h840" stroke="${frame.accent}" stroke-width="4"/>
-        <text x="500" y="1270" text-anchor="middle" fill="${frame.fg}" font-family="Arial, sans-serif" font-size="22" letter-spacing="5">PORTRAITS / TWO CITIES</text>`;
-      break;
+    }
   }
 
-  if (frame.decoration !== 'classic-instant' && frame.decoration !== 'clean-modern' && frame.decoration !== 'duo-archive') {
-    artwork += commonFooter;
-  }
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400" width="1000" height="1400">${artwork}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${artwork}</svg>`;
 }
 
 export function getFrameOverlayDataUrl(frame: FrameSpec, textValues?: Record<string, string>): string {

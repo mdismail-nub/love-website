@@ -1,13 +1,28 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { FrameId } from '../lib/frames';
-import { PhotoStrip } from '../components/PhotoStrip';
+import {
+  DEFAULT_COUPLE_FRAME_ID,
+  DEFAULT_SOLO_FRAME_ID,
+  getFrameSpec,
+  type FrameId,
+  type FrameMode,
+} from '../lib/frames';
+import { FrameArtwork } from '../components/FrameArtwork';
 import { FramePicker } from '../components/FramePicker';
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const [previewFrame, setPreviewFrame] = useState<FrameId>('torn-paper');
-  const emptyHalves = [null];
+  const [previewMode, setPreviewMode] = useState<FrameMode>('solo');
+  const [soloFrame, setSoloFrame] = useState<FrameId>(DEFAULT_SOLO_FRAME_ID);
+  const [coupleFrame, setCoupleFrame] = useState<FrameId>(DEFAULT_COUPLE_FRAME_ID);
+
+  const activeFrameId = previewMode === 'solo' ? soloFrame : coupleFrame;
+  const activeFrame = getFrameSpec(activeFrameId, previewMode);
+
+  const handleSelectFrame = (id: FrameId) => {
+    if (previewMode === 'solo') setSoloFrame(id);
+    else setCoupleFrame(id);
+  };
 
   return (
     <main className="stage">
@@ -23,38 +38,79 @@ export function LandingPage() {
           </span>
         </h1>
         <p className="sub">
-          Make one picture on your own, or invite someone to complete a private two-person frame.
+          Make one picture on your own, or invite someone to complete a private two-person frame with your own words.
         </p>
         <div className="btn-row">
           <button
             type="button"
             className="btn"
-            onClick={() => navigate('/app', { state: { frameId: previewFrame } })}
+            onClick={() =>
+              navigate('/app', {
+                state: {
+                  soloFrameId: soloFrame,
+                  coupleFrameId: coupleFrame,
+                },
+              })
+            }
           >
             Start creating
             <span aria-hidden="true">→</span>
           </button>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => navigate('/join')}
+          >
+            Join with code
+          </button>
         </div>
         <p className="note-small privacy-teaser">
-          Solo photos stay on your device. Couple photos are private, require creator approval, and are deleted when the room closes or within 7 days.
+          Solo photos stay on your device. Couple rooms stay private, require creator approval, and are deleted when closed or within 7 days.
         </p>
       </section>
 
       <section className="booth" aria-label="Frame preview">
-        <PhotoStrip
-          leftPhotos={emptyHalves}
-          rightPhotos={emptyHalves}
-          activeSide="left"
-          activeIndex={0}
-          frameId={previewFrame}
-        />
+        {previewMode === 'solo' ? (
+          <FrameArtwork
+            frameId={activeFrame.id}
+            photos={[]}
+            activeSide="none"
+          />
+        ) : (
+          <FrameArtwork
+            frameId={activeFrame.id}
+            leftPhotos={[null]}
+            rightPhotos={[null]}
+            activeSide="none"
+          />
+        )}
       </section>
 
       <section className="side" aria-label="Preview frame styles">
-        <p className="note-small" style={{ color: 'var(--ink)', fontWeight: 700, textTransform: 'uppercase' }}>
-          Preview 10 frame styles
+        <div className="mode-tabs" role="tablist" aria-label="Preview solo or couple frames">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={previewMode === 'solo'}
+            className={`mode-tab ${previewMode === 'solo' ? 'is-active' : ''}`}
+            onClick={() => setPreviewMode('solo')}
+          >
+            Solo frames
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={previewMode === 'couple'}
+            className={`mode-tab ${previewMode === 'couple' ? 'is-active' : ''}`}
+            onClick={() => setPreviewMode('couple')}
+          >
+            Couple frames
+          </button>
+        </div>
+        <p className="note-small preview-heading">
+          {previewMode === 'solo' ? 'Solo portrait designs & sizing' : 'Couple duo designs & sizing'} · {activeFrame.name}
         </p>
-        <FramePicker selected={previewFrame} onSelect={setPreviewFrame} />
+        <FramePicker selected={activeFrame.id} onSelect={handleSelectFrame} mode={previewMode} />
       </section>
     </main>
   );

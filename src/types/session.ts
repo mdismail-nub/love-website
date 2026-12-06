@@ -8,6 +8,7 @@ export interface RoomData {
   role: RoomRole;
   status: RoomStatus;
   frameId?: FrameId;
+  frameText?: Record<string, string>;
   ownerCompleted?: boolean;
   partnerJoined?: boolean;
   partnerCompleted?: boolean;

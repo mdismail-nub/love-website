@@ -3,11 +3,28 @@ import crypto from 'node:crypto';
 export const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 export const DEFAULT_TTL_DAYS = 7;
 export const ROOM_CODE_TTL_MS = 10 * 60 * 1000;
+export const MAX_ACTIVE_ROOMS = 500;
+export const CREATE_RATE_WINDOW_MS = 60_000;
+export const CREATE_RATE_MAX_PER_WINDOW = 30;
 
 const TOKEN_REGEX = /^[A-Za-z0-9_-]{24,64}$/;
 const ROOM_ID_REGEX = /^[A-Za-z0-9_-]{24,64}$/;
+const TEXT_KEY_REGEX = /^[a-z0-9_-]{1,24}$/;
 
 export const ALLOWED_FRAME_IDS = new Set([
+  'solo-gingham',
+  'solo-botanical',
+  'solo-pink-camera',
+  'solo-polaroid',
+  'solo-editorial',
+  'solo-slim-strip',
+  'couple-love-letter',
+  'couple-velvet-film',
+  'couple-hearts-collage',
+  'couple-diptych',
+  'couple-postcard',
+  'couple-duo-strip',
+  // Legacy aliases kept for backwards compatibility
   'torn-paper',
   'classic-instant',
   'vintage-film',
@@ -24,6 +41,7 @@ export interface RoomRow {
   room_id: string;
   status: 'waiting_for_partner' | 'partner_joined' | 'partner_uploading' | 'completed' | 'closed';
   frame_id: string;
+  frame_text: Record<string, string>;
   owner_completed_at: number | null;
   partner_joined_at: number | null;
   partner_completed_at: number | null;
@@ -50,23 +68,39 @@ interface JoinAttemptRecord {
   updated_at: number;
 }
 
+interface CreateAttemptRecord {
+  count: number;
+  window_start: number;
+}
+
 const configuredSecret = process.env.ROOM_CODE_SECRET;
 const ROOM_SECRET =
   configuredSecret && Buffer.byteLength(configuredSecret, 'utf8') >= 32
     ? configuredSecret
     : (() => {
         const generated = crypto.randomBytes(32).toString('base64url');
-        console.warn('[other-half] ROOM_CODE_SECRET not configured — using ephemeral secret for this session.');
+        console.warn('[lover] ROOM_CODE_SECRET not configured — using ephemeral secret for this session.');
         return generated;
       })();
 
 export const roomsStore = new Map<string, RoomRow>();
 export const codeHashIndex = new Map<string, string>();
 export const joinAttemptsStore = new Map<string, JoinAttemptRecord>();
+export const createAttemptsStore = new Map<string, CreateAttemptRecord>();
 export const photosStore = new Map<string, StoredPhoto>();
 
 export function generateShareToken(): string {
   return crypto.randomBytes(24).toString('base64url');
+}
+
+export function generateUniqueRoomId(): string {
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const candidate = generateShareToken();
+    if (!roomsStore.has(candidate)) {
+      return candidate;
+    }
+  }
+  return `${generateShareToken()}${crypto.randomBytes(6).toString('base64url')}`;
 }
 
 export function isValidTokenFormat(token: string | undefined): token is string {
@@ -128,6 +162,59 @@ export function clearRoomCode(row: RoomRow): void {
   row.code_expires_at = null;
 }
 
+export function allocateUniqueRoomCode(now: number): { code: string; codeHash: string } | null {
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const candidate = generateRoomCode();
+    const candidateHash = keyedHash(`room-code:${candidate}`);
+    const existingRoomId = codeHashIndex.get(candidateHash);
+    if (!existingRoomId) {
+      return { code: candidate, codeHash: candidateHash };
+    }
+    const existingRoom = roomsStore.get(existingRoomId);
+    if (!existingRoom || now >= existingRoom.expires_at || existingRoom.status === 'closed') {
+      purgeExpiredRoom(existingRoomId);
+      return { code: candidate, codeHash: candidateHash };
+    }
+    if (
+      existingRoom.code_expires_at !== null &&
+      now >= existingRoom.code_expires_at &&
+      existingRoom.status !== 'completed'
+    ) {
+      clearRoomCode(existingRoom);
+      existingRoom.pending_session_hash = null;
+      if (existingRoom.join_status === 'pending') {
+        existingRoom.join_status = 'rejected';
+        existingRoom.revoked_at = now;
+      }
+      return { code: candidate, codeHash: candidateHash };
+    }
+  }
+  return null;
+}
+
+export function sanitizeFrameTextMap(raw: unknown): Record<string, string> {
+  if (typeof raw !== 'string' || raw.length > 1024) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+  const result: Record<string, string> = {};
+  let count = 0;
+  for (const [key, value] of Object.entries(parsed)) {
+    if (count >= 4) break;
+    if (!TEXT_KEY_REGEX.test(key) || typeof value !== 'string') continue;
+    const cleaned = value.replace(/[\x00-\x1F\x7F]/g, '').trim().slice(0, 60);
+    if (cleaned) {
+      result[key] = cleaned;
+      count++;
+    }
+  }
+  return result;
+}
+
 export function detectImageMime(bytes: Uint8Array): 'image/jpeg' | 'image/png' | 'image/webp' | null {
   if (bytes.length < 12) return null;
 
@@ -178,14 +265,9 @@ export async function extractValidatedPhoto(formData: FormData, field = 'photo')
 }
 
 export function constantTimeEqual(left: string, right: string): boolean {
-  const leftBuf = Buffer.from(left, 'utf8');
-  const rightBuf = Buffer.from(right, 'utf8');
-  const maxLen = Math.max(leftBuf.length, rightBuf.length);
-  let mismatch = leftBuf.length ^ rightBuf.length;
-  for (let i = 0; i < maxLen; i++) {
-    mismatch |= (leftBuf[i] ?? 0) ^ (rightBuf[i] ?? 0);
-  }
-  return mismatch === 0;
+  const leftDigest = crypto.createHash('sha256').update(left, 'utf8').digest();
+  const rightDigest = crypto.createHash('sha256').update(right, 'utf8').digest();
+  return crypto.timingSafeEqual(leftDigest, rightDigest);
 }
 
 export function toRoomDTO(row: RoomRow, role: 'owner' | 'partner' | 'pending') {
@@ -207,6 +289,7 @@ export function toRoomDTO(row: RoomRow, role: 'owner' | 'partner' | 'pending') {
     role,
     status: row.status,
     frameId: row.frame_id,
+    frameText: row.frame_text,
     ownerCompleted: Boolean(row.owner_completed_at),
     partnerJoined: Boolean(row.partner_joined_at),
     partnerCompleted: row.status === 'completed',
@@ -255,6 +338,19 @@ export function clearJoinFailures(scopeHashes: string[]): void {
   }
 }
 
+export function isCreateRateLimited(ipScope: string, now: number): boolean {
+  const existing = createAttemptsStore.get(ipScope);
+  if (!existing || now - existing.window_start >= CREATE_RATE_WINDOW_MS) {
+    createAttemptsStore.set(ipScope, { count: 1, window_start: now });
+    return false;
+  }
+  if (existing.count >= CREATE_RATE_MAX_PER_WINDOW) {
+    return true;
+  }
+  existing.count += 1;
+  return false;
+}
+
 export function cleanupExpiredRooms(): void {
   const now = Date.now();
   for (const [roomId, row] of roomsStore.entries()) {
@@ -279,6 +375,11 @@ export function cleanupExpiredRooms(): void {
   for (const [scopeHash, record] of joinAttemptsStore.entries()) {
     if (record.updated_at < cutoff) {
       joinAttemptsStore.delete(scopeHash);
+    }
+  }
+  for (const [scopeHash, record] of createAttemptsStore.entries()) {
+    if (now - record.window_start >= CREATE_RATE_WINDOW_MS * 2) {
+      createAttemptsStore.delete(scopeHash);
     }
   }
 }

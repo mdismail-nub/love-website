@@ -301,10 +301,12 @@ export function RoomPage() {
   }
 
   if (room.role === 'partner' && room.status !== 'completed') {
+    const partnerFrame = getFrameSpec(room.frameId, 'couple');
     return (
       <BoothCapture
         mode="partner"
-        frameId={room.frameId ?? 'torn-paper'}
+        frameId={partnerFrame.id}
+        textValues={room.frameText}
         privacyText="Your photo is stored in this private room only after you submit it. The creator approved your access and can see both photos. They are deleted when the creator closes the room or within 7 days."
         onSubmit={handlePartnerSubmit}
         submitLabel="Add photo to room"
@@ -323,20 +325,22 @@ export function RoomPage() {
         </main>
       );
     }
+    const completedFrame = getFrameSpec(room.frameId, 'couple');
     return (
       <CompletionView
         roomId={room.roomId}
-        frameId={room.frameId ?? 'torn-paper'}
+        frameId={completedFrame.id}
         ownerPhotoUrls={ownerPhotoUrls}
         partnerPhotoUrls={partnerPhotoUrls}
         isOwner={room.role === 'owner'}
+        initialTextValues={room.frameText}
         onStartOver={() => navigate('/app')}
         onCloseRoom={room.role === 'owner' ? handleCloseRoom : undefined}
       />
     );
   }
 
-  const frame = getFrameSpec(room.frameId);
+  const frame = getFrameSpec(room.frameId, 'couple');
   const codeAvailable = Boolean(
     room.role === 'owner' &&
     joinCode &&
@@ -403,7 +407,7 @@ export function RoomPage() {
         <button type="button" className="btn link" onClick={() => void handleCloseRoom()} disabled={actionBusy}>
           {actionBusy ? 'Closing room…' : 'Close room & delete photos'}
         </button>
-        <p className="note-small">Private R2 photos are deleted when this room is closed or within 7 days.</p>
+        <p className="note-small">Private room photos are deleted when this room is closed or within 7 days.</p>
       </section>
 
       <section className="booth" aria-label="Your private frame">
@@ -415,6 +419,7 @@ export function RoomPage() {
               rightPhotos={[]}
               activeSide="none"
               frameId={frame.id}
+              textValues={room.frameText}
             />
           )}
       </section>

@@ -1,16 +1,17 @@
 import {
-  getFrameBackgroundSvg,
+  getFrameBackgroundDataUrl,
   getFrameOverlaySvg,
-  getFrameTextDefaults,
   getFrameSpec,
+  getFrameTextDefaults,
   type FrameId,
   type FrameSlot,
   type FrameSpec,
 } from './frames';
 
 const HALF_SIZE = 1000;
-const SOLO_SIZE = 800;
-const JPEG_QUALITY = 0.9;
+const SOLO_SIZE = 960;
+const JPEG_QUALITY = 0.92;
+const EXPORT_JPEG_QUALITY = 0.94;
 
 export interface CropParams {
   zoom: number;
@@ -18,7 +19,7 @@ export interface CropParams {
   panY: number;
 }
 
-function drawSquareFiltered(
+function drawSquarePrepared(
   ctx: CanvasRenderingContext2D,
   source: CanvasImageSource,
   srcWidth: number,
@@ -42,7 +43,6 @@ function drawSquareFiltered(
   );
 
   ctx.save();
-  ctx.filter = 'grayscale(1) contrast(1.16) brightness(0.95)';
   if (mirror) {
     ctx.translate(targetSize, 0);
     ctx.scale(-1, 1);
@@ -77,7 +77,7 @@ export async function captureVideoHalfFrame(video: HTMLVideoElement): Promise<Bl
   canvas.height = HALF_SIZE;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context is unavailable.');
-  drawSquareFiltered(ctx, video, width, height, true, HALF_SIZE);
+  drawSquarePrepared(ctx, video, width, height, true, HALF_SIZE);
   return canvasToBlob(canvas, 'image/jpeg', JPEG_QUALITY);
 }
 
@@ -94,7 +94,7 @@ export async function captureVideoRawDataUrl(video: HTMLVideoElement): Promise<s
   ctx.translate(width, 0);
   ctx.scale(-1, 1);
   ctx.drawImage(video, 0, 0, width, height);
-  return canvas.toDataURL('image/jpeg', 0.92);
+  return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
 }
 
 export async function compressImageFile(file: File): Promise<Blob> {
@@ -114,7 +114,7 @@ export async function compressImageFile(file: File): Promise<Blob> {
     canvas.height = HALF_SIZE;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context is unavailable.');
-    drawSquareFiltered(ctx, img, width, height, false, HALF_SIZE);
+    drawSquarePrepared(ctx, img, width, height, false, HALF_SIZE);
     return await canvasToBlob(canvas, 'image/jpeg', JPEG_QUALITY);
   } finally {
     URL.revokeObjectURL(objectUrl);
@@ -133,8 +133,8 @@ export async function renderCroppedSoloDataUrl(
   canvas.height = SOLO_SIZE;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context is unavailable.');
-  drawSquareFiltered(ctx, img, width, height, false, SOLO_SIZE, crop);
-  return canvas.toDataURL('image/jpeg', 0.92);
+  drawSquarePrepared(ctx, img, width, height, false, SOLO_SIZE, crop);
+  return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -214,8 +214,11 @@ function drawFramePhoto(
   ctx.translate(x + width / 2, y + height / 2);
   ctx.rotate(((slot.rotation ?? 0) * Math.PI) / 180);
   ctx.translate(-width / 2, -height / 2);
-  ctx.fillStyle = slot.presentation === 'polaroid' ? '#fffdf7' : '#262421';
-  ctx.fillRect(-2, -2, width + 4, height + 4);
+
+  if (!frame.backgroundImage || slot.presentation === 'polaroid') {
+    ctx.fillStyle = slot.presentation === 'polaroid' ? '#fffdf7' : '#262421';
+    ctx.fillRect(-2, -2, width + 4, height + 4);
+  }
 
   const photoX = padding + filmPadding;
   const photoY = padding;
@@ -224,8 +227,16 @@ function drawFramePhoto(
   const cropBehavior = slot.cropBehavior ?? frame.cropBehavior;
 
   drawCoverImage(
-    ctx, img, img.naturalWidth, img.naturalHeight,
-    photoX, photoY, photoWidth, photoHeight, slot.tone, cropBehavior,
+    ctx,
+    img,
+    img.naturalWidth,
+    img.naturalHeight,
+    photoX,
+    photoY,
+    photoWidth,
+    photoHeight,
+    slot.tone,
+    cropBehavior,
   );
 
   if (slot.presentation === 'film') {
@@ -242,12 +253,11 @@ function drawFramePhoto(
 
 async function renderFrameLayout(
   frame: FrameSpec,
-  slots: FrameSlot[],
-  photos: HTMLImageElement[],
+  resolveSlotPhoto: (slot: FrameSlot, index: number) => HTMLImageElement | undefined,
   textValues: Record<string, string>,
 ): Promise<Blob> {
-  const width = 1000;
-  const height = 1400;
+  const width = frame.width;
+  const height = frame.height;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -256,13 +266,11 @@ async function renderFrameLayout(
   ctx.fillStyle = frame.bg;
   ctx.fillRect(0, 0, width, height);
 
-  const background = await loadImage(
-    `data:image/svg+xml;charset=utf-8,${encodeURIComponent(getFrameBackgroundSvg(frame))}`,
-  );
-  ctx.drawImage(background, 0, 0, width, height);
+  const background = await loadImage(getFrameBackgroundDataUrl(frame));
+  drawCoverImage(ctx, background, background.naturalWidth || width, background.naturalHeight || height, 0, 0, width, height);
 
-  slots.forEach((slot, index) => {
-    const photo = photos[index];
+  frame.slots.forEach((slot, index) => {
+    const photo = resolveSlotPhoto(slot, index);
     if (photo) drawFramePhoto(ctx, photo, slot, frame, width, height);
   });
 
@@ -270,36 +278,43 @@ async function renderFrameLayout(
     `data:image/svg+xml;charset=utf-8,${encodeURIComponent(getFrameOverlaySvg(frame, textValues))}`,
   );
   ctx.drawImage(overlay, 0, 0, width, height);
-  return canvasToBlob(canvas, 'image/png');
+  return canvasToBlob(canvas, 'image/jpeg', EXPORT_JPEG_QUALITY);
 }
 
-export async function renderStripToPng(
+export async function renderStripToJpg(
   ownerUrls: string[],
   partnerUrls: string[],
-  frameId: FrameId = 'torn-paper',
+  frameId: FrameId = 'couple-love-letter',
+  textValues: Record<string, string> = {},
 ): Promise<Blob> {
   if (ownerUrls.length !== 1 || partnerUrls.length !== 1) {
-    throw new Error('One photo from each participant is required to export.');
+    throw new Error('One photo from each person is required to export.');
   }
-  const frame = getFrameSpec(frameId);
-  const photos = await Promise.all([loadImage(ownerUrls[0]), loadImage(partnerUrls[0])]);
-  return renderFrameLayout(frame, frame.coupleSlots, photos, getFrameTextDefaults(frame));
+  const frame = getFrameSpec(frameId, 'couple');
+  const [ownerImg, partnerImg] = await Promise.all([loadImage(ownerUrls[0]), loadImage(partnerUrls[0])]);
+  return renderFrameLayout(
+    frame,
+    (slot, index) => {
+      const side = slot.side ?? (index % 2 === 0 ? 'owner' : 'partner');
+      return side === 'partner' ? partnerImg : ownerImg;
+    },
+    { ...getFrameTextDefaults(frame), ...textValues },
+  );
 }
 
-export async function renderSoloToPng(
+export async function renderSoloToJpg(
   photoUrls: string[],
   frameId: FrameId,
   textValues: Record<string, string> = {},
 ): Promise<Blob> {
-  const frame = getFrameSpec(frameId);
+  const frame = getFrameSpec(frameId, 'solo');
   if (photoUrls.length !== 1) {
     throw new Error('Choose one photo to export.');
   }
   const photos = await Promise.all(photoUrls.map(loadImage));
   return renderFrameLayout(
     frame,
-    frame.slots.slice(0, 1),
-    photos,
+    (_slot, index) => photos[index] ?? photos[0],
     { ...getFrameTextDefaults(frame), ...textValues },
   );
 }

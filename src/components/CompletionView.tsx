@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import type { FrameId } from '../lib/frames';
-import { renderStripToPng } from '../lib/imageUtils';
+import { getFrameSpec, getFrameTextDefaults, type FrameId } from '../lib/frames';
+import { renderStripToJpg } from '../lib/imageUtils';
 import { HeartIcon } from './HeartIcon';
 import { PhotoStrip } from './PhotoStrip';
 import { LocalAudioPlayer } from './LocalAudioPlayer';
@@ -11,6 +11,7 @@ export interface CompletionViewProps {
   ownerPhotoUrls: string[];
   partnerPhotoUrls: string[];
   isOwner: boolean;
+  initialTextValues?: Record<string, string>;
   notice?: string | null;
   onStartOver: () => void;
   onCloseRoom?: () => Promise<void>;
@@ -22,10 +23,16 @@ export function CompletionView({
   ownerPhotoUrls,
   partnerPhotoUrls,
   isOwner,
+  initialTextValues,
   notice,
   onStartOver,
   onCloseRoom,
 }: CompletionViewProps) {
+  const frame = getFrameSpec(frameId, 'couple');
+  const [textValues, setTextValues] = useState<Record<string, string>>(() => ({
+    ...getFrameTextDefaults(frame),
+    ...initialTextValues,
+  }));
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
@@ -36,11 +43,11 @@ export function CompletionView({
     setDownloading(true);
     setDownloadError(null);
     try {
-      const pngBlob = await renderStripToPng(ownerPhotoUrls, partnerPhotoUrls, frameId);
-      const url = URL.createObjectURL(pngBlob);
+      const jpgBlob = await renderStripToJpg(ownerPhotoUrls, partnerPhotoUrls, frame.id, textValues);
+      const url = URL.createObjectURL(jpgBlob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `other-half-${roomId.slice(0, 8)}-${frameId}.png`;
+      anchor.download = `lover-${roomId.slice(0, 8)}-${frame.id}.jpg`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -50,26 +57,26 @@ export function CompletionView({
     } finally {
       setDownloading(false);
     }
-  }, [frameId, ownerPhotoUrls, partnerPhotoUrls, roomId]);
+  }, [frame.id, ownerPhotoUrls, partnerPhotoUrls, roomId, textValues]);
 
   const handleNativeShareImage = useCallback(async () => {
     if (!canNativeShare) return;
     try {
-      const pngBlob = await renderStripToPng(ownerPhotoUrls, partnerPhotoUrls, frameId);
-      const file = new File([pngBlob], `other-half-${roomId.slice(0, 8)}.png`, {
-        type: 'image/png',
+      const jpgBlob = await renderStripToJpg(ownerPhotoUrls, partnerPhotoUrls, frame.id, textValues);
+      const file = new File([jpgBlob], `lover-${roomId.slice(0, 8)}.jpg`, {
+        type: 'image/jpeg',
       });
       await navigator.share({
-        title: 'other half — our photo strip',
+        title: 'lover — our picture',
         text: 'Our private couple picture.',
         files: [file],
       });
     } catch (err) {
       if (err instanceof Error && err.name !== 'AbortError') {
-        setDownloadError('Could not share the image. Use Download PNG instead.');
+        setDownloadError('Could not share the image. Use Download JPG instead.');
       }
     }
-  }, [canNativeShare, frameId, ownerPhotoUrls, partnerPhotoUrls, roomId]);
+  }, [canNativeShare, frame.id, ownerPhotoUrls, partnerPhotoUrls, roomId, textValues]);
 
   const handleClose = useCallback(async () => {
     if (!onCloseRoom || closing) return;
@@ -83,7 +90,7 @@ export function CompletionView({
 
   return (
     <main className="stage">
-      <section className="intro" aria-label="Completed photo strip">
+      <section className="intro" aria-label="Completed photo frame">
         <h1 className="display-title compact">
           <span className="title-star" aria-hidden="true">
             ★
@@ -91,7 +98,7 @@ export function CompletionView({
           PICTURE COMPLETE
         </h1>
         <p className="sub">
-          Both photos are in your finished frame. Download your picture below. Your photos remain private inside this room.
+          Both photos are in your finished frame. Add your own text if you like, then download your JPG below.
         </p>
 
         {notice && (
@@ -113,7 +120,7 @@ export function CompletionView({
             onClick={() => void handleDownload()}
             disabled={downloading}
           >
-            {downloading ? 'Rendering PNG…' : 'Download PNG'}
+            {downloading ? 'Rendering JPG…' : 'Download JPG'}
             <HeartIcon />
           </button>
 
@@ -133,25 +140,45 @@ export function CompletionView({
         </div>
       </section>
 
-      <section className="booth" aria-label="Finished photo strip">
+      <section className="booth" aria-label="Finished photo frame">
         <PhotoStrip
           leftPhotos={ownerPhotoUrls}
           rightPhotos={partnerPhotoUrls}
           activeSide="none"
-          frameId={frameId}
+          frameId={frame.id}
+          textValues={textValues}
         />
       </section>
 
-      <section className="side" aria-label="Room status">
+      <section className="side" aria-label="Customize and audio">
+        {frame.textFields.length > 0 && (
+          <div className="card" aria-label="Frame text">
+            <strong className="control-heading">Add your text</strong>
+            {frame.textFields.map((field) => (
+              <label className="frame-text-field" key={field.id}>
+                <span>{field.label}</span>
+                <input
+                  type="text"
+                  maxLength={60}
+                  placeholder={field.placeholder}
+                  value={textValues[field.id] ?? ''}
+                  onChange={(event) =>
+                    setTextValues((values) => ({ ...values, [field.id]: event.target.value }))
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        )}
         <LocalAudioPlayer />
         <div className="card">
           <div className="status-list">
             <div className="status-row">
-              <span>Creator photo</span>
+              <span>First portrait</span>
               <span className="status-pill is-done">Saved</span>
             </div>
             <div className="status-row">
-              <span>Partner photo</span>
+              <span>Second portrait</span>
               <span className="status-pill is-done">Saved</span>
             </div>
           </div>

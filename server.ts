@@ -3,15 +3,18 @@ import path from 'node:path';
 import express, { type Request as ExpressRequest, type Response as ExpressResponse } from 'express';
 import {
   ALLOWED_FRAME_IDS,
+  MAX_ACTIVE_ROOMS,
   ROOM_CODE_TTL_MS,
+  allocateUniqueRoomCode,
   cleanupExpiredRooms,
   clearJoinFailures,
   clearRoomCode,
   codeHashIndex,
   constantTimeEqual,
   extractValidatedPhoto,
-  generateRoomCode,
   generateShareToken,
+  generateUniqueRoomId,
+  isCreateRateLimited,
   isRateLimited,
   isValidRoomId,
   isValidTokenFormat,
@@ -23,6 +26,7 @@ import {
   roomPhotoKey,
   roomTtlMs,
   roomsStore,
+  sanitizeFrameTextMap,
   sha256Hex,
   toRoomDTO,
   type RoomRow,
@@ -55,6 +59,18 @@ function requestHost(req: ExpressRequest): string {
 
 function requestOrigin(req: ExpressRequest): string {
   return `${requestProtocol(req)}://${requestHost(req)}`;
+}
+
+function clientIpIdentifier(req: ExpressRequest): string {
+  const rawIp = req.ip || req.socket?.remoteAddress || 'unknown';
+  const isLoopback = rawIp === '127.0.0.1' || rawIp === '::1' || rawIp === '::ffff:127.0.0.1';
+  if (isLoopback) {
+    const testHeader = req.get('cf-connecting-ip');
+    if (testHeader && testHeader.length <= 64) {
+      return testHeader;
+    }
+  }
+  return rawIp;
 }
 
 function readCookie(req: ExpressRequest, name: string): string | null {
@@ -217,8 +233,8 @@ async function startServer(): Promise<void> {
   const app = express();
   app.set('trust proxy', 1);
 
-  const rawUploadParser = express.raw({ type: () => true, limit: '10mb' });
-  const jsonParser = express.json({ limit: '1mb' });
+  const rawUploadParser = express.raw({ type: () => true, limit: '4mb' });
+  const jsonParser = express.json({ limit: '64kb' });
 
   app.get('/api/health', (_req, res) => {
     sendJson(res, { ok: true });
@@ -228,6 +244,21 @@ async function startServer(): Promise<void> {
     if (!isSameOriginRequest(req)) {
       sendError(res, 'ORIGIN_INVALID', 'Room creation must come from this website.', 403);
       return;
+    }
+
+    const now = Date.now();
+    const ipScope = keyedHash(`create:ip:${clientIpIdentifier(req)}`);
+    if (isCreateRateLimited(ipScope, now)) {
+      sendError(res, 'STORAGE_UNAVAILABLE', 'Too many rooms created recently. Please wait a moment and try again.', 429);
+      return;
+    }
+
+    if (roomsStore.size >= MAX_ACTIVE_ROOMS) {
+      cleanupExpiredRooms();
+      if (roomsStore.size >= MAX_ACTIVE_ROOMS) {
+        sendError(res, 'STORAGE_UNAVAILABLE', 'Room capacity reached right now. Please try again shortly.', 503);
+        return;
+      }
     }
 
     let formData: FormData;
@@ -248,29 +279,21 @@ async function startServer(): Promise<void> {
 
     const rawFrameId = formData.get('frameId');
     const frameId =
-      typeof rawFrameId === 'string' && ALLOWED_FRAME_IDS.has(rawFrameId) ? rawFrameId : 'torn-paper';
+      typeof rawFrameId === 'string' && ALLOWED_FRAME_IDS.has(rawFrameId) ? rawFrameId : 'couple-love-letter';
+    const frameText = sanitizeFrameTextMap(formData.get('frameText'));
 
-    const roomId = generateShareToken();
+    const roomId = generateUniqueRoomId();
     const sessionToken = generateShareToken();
-    const csrfToken = generateShareToken();
+    let csrfToken = generateShareToken();
+    while (csrfToken === sessionToken) {
+      csrfToken = generateShareToken();
+    }
     const ownerSessionHash = sha256Hex(sessionToken);
-    const now = Date.now();
     const expiresAt = now + roomTtlMs();
     const codeExpiresAt = Math.min(expiresAt, now + ROOM_CODE_TTL_MS);
 
-    let code: string | null = null;
-    let codeHash: string | null = null;
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const candidate = generateRoomCode();
-      const candidateHash = keyedHash(`room-code:${candidate}`);
-      if (!codeHashIndex.has(candidateHash)) {
-        code = candidate;
-        codeHash = candidateHash;
-        break;
-      }
-    }
-
-    if (!code || !codeHash) {
+    const allocated = allocateUniqueRoomCode(now);
+    if (!allocated) {
       sendError(res, 'STORAGE_UNAVAILABLE', 'Could not create your private room. Please try again.', 503);
       return;
     }
@@ -280,6 +303,7 @@ async function startServer(): Promise<void> {
       room_id: roomId,
       status: 'waiting_for_partner',
       frame_id: frameId,
+      frame_text: frameText,
       owner_completed_at: now,
       partner_joined_at: null,
       partner_completed_at: null,
@@ -287,7 +311,7 @@ async function startServer(): Promise<void> {
       closed_at: null,
       created_at: now,
       expires_at: expiresAt,
-      code_hash: codeHash,
+      code_hash: allocated.codeHash,
       code_expires_at: codeExpiresAt,
       owner_session_hash: ownerSessionHash,
       pending_session_hash: null,
@@ -295,14 +319,14 @@ async function startServer(): Promise<void> {
       join_status: 'none',
     };
     roomsStore.set(roomId, row);
-    codeHashIndex.set(codeHash, roomId);
+    codeHashIndex.set(allocated.codeHash, roomId);
 
     setRoomCookies(req, res, roomId, sessionToken, csrfToken, expiresAt);
     sendJson(
       res,
       {
         room: toRoomDTO(row, 'owner'),
-        joinCode: code,
+        joinCode: allocated.code,
         csrfToken,
         codeExpiresAt,
       },
@@ -318,11 +342,12 @@ async function startServer(): Promise<void> {
 
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as { code?: unknown };
     const code = typeof body.code === 'string' && /^\d{6}$/.test(body.code) ? body.code : 'invalid';
-    const ip = req.get('cf-connecting-ip') || req.get('x-real-ip') || req.ip || 'unknown';
+    const ip = clientIpIdentifier(req);
     const ipScope = keyedHash(`rate:ip:${ip}`);
     const codeHash = keyedHash(`room-code:${code}`);
     const ipCodeScope = keyedHash(`rate:ip-code:${ip}:${code}`);
-    const scopes = [ipScope, ipCodeScope];
+    const codeScope = keyedHash(`rate:code:${code}`);
+    const scopes = [ipScope, ipCodeScope, codeScope];
     const now = Date.now();
 
     if (isRateLimited(scopes, now)) {
@@ -358,9 +383,18 @@ async function startServer(): Promise<void> {
       return;
     }
 
-    const pendingToken = generateShareToken();
-    const csrfToken = generateShareToken();
-    row.pending_session_hash = sha256Hex(pendingToken);
+    let pendingToken = generateShareToken();
+    let pendingSessionHash = sha256Hex(pendingToken);
+    while (constantTimeEqual(pendingSessionHash, row.owner_session_hash)) {
+      pendingToken = generateShareToken();
+      pendingSessionHash = sha256Hex(pendingToken);
+    }
+    let csrfToken = generateShareToken();
+    while (csrfToken === pendingToken) {
+      csrfToken = generateShareToken();
+    }
+
+    row.pending_session_hash = pendingSessionHash;
     row.join_status = 'pending';
     clearJoinFailures(scopes);
 
@@ -517,10 +551,14 @@ async function startServer(): Promise<void> {
       return;
     }
 
+    // Claim upload slot atomically before yielding to async multipart parsing
+    auth.row.status = 'partner_uploading';
+
     let formData: FormData;
     try {
       formData = await parseMultipart(req);
     } catch {
+      auth.row.status = 'partner_joined';
       sendError(res, 'BAD_REQUEST', 'Expected multipart form data with a photo.', 400);
       return;
     }
@@ -529,6 +567,7 @@ async function startServer(): Promise<void> {
     try {
       photo = await extractValidatedPhoto(formData);
     } catch (err) {
+      auth.row.status = 'partner_joined';
       sendError(res, 'INVALID_PHOTO', err instanceof Error ? err.message : 'Invalid photo upload.', 400);
       return;
     }
@@ -604,7 +643,7 @@ async function startServer(): Promise<void> {
   cleanupTimer.unref();
 
   app.listen(PORT, HOST, () => {
-    console.log(`other half listening on http://${HOST}:${PORT}`);
+    console.log(`lover listening on http://${HOST}:${PORT}`);
   });
 }
 

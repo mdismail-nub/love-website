@@ -4,12 +4,17 @@ import { FrameArtwork } from '../components/FrameArtwork';
 import { FramePicker } from '../components/FramePicker';
 import { HeartIcon } from '../components/HeartIcon';
 import { LocalAudioPlayer } from '../components/LocalAudioPlayer';
-import { getFrameSpec, getFrameTextDefaults, type FrameId } from '../lib/frames';
+import {
+  DEFAULT_SOLO_FRAME_ID,
+  getFrameSpec,
+  getFrameTextDefaults,
+  type FrameId,
+} from '../lib/frames';
 import {
   type CropParams,
   captureVideoRawDataUrl,
   renderCroppedSoloDataUrl,
-  renderSoloToPng,
+  renderSoloToJpg,
 } from '../lib/imageUtils';
 
 const DEFAULT_CROP: CropParams = { zoom: 1, panX: 0, panY: 0 };
@@ -18,8 +23,11 @@ export function SoloPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const requestedFrame = (location.state as { frameId?: string } | null)?.frameId;
-  const [frameId, setFrameId] = useState<FrameId>(getFrameSpec(requestedFrame || 'classic-instant').id);
-  const frame = getFrameSpec(frameId);
+  const resolvedInitial = getFrameSpec(requestedFrame, 'solo');
+  const initialFrameId = resolvedInitial.mode === 'solo' ? resolvedInitial.id : DEFAULT_SOLO_FRAME_ID;
+
+  const [frameId, setFrameId] = useState<FrameId>(initialFrameId);
+  const frame = getFrameSpec(frameId, 'solo');
   const [rawPhoto, setRawPhoto] = useState<string | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [crop, setCrop] = useState<CropParams>(DEFAULT_CROP);
@@ -140,8 +148,8 @@ export function SoloPage() {
   }, [savePhoto]);
 
   const handleFrameSelect = useCallback((nextFrameId: FrameId) => {
-    const nextFrame = getFrameSpec(nextFrameId);
-    setFrameId(nextFrameId);
+    const nextFrame = getFrameSpec(nextFrameId, 'solo');
+    setFrameId(nextFrame.id);
     setTextValues(getFrameTextDefaults(nextFrame));
     setExportError(null);
   }, []);
@@ -151,11 +159,11 @@ export function SoloPage() {
     setDownloading(true);
     setExportError(null);
     try {
-      const blob = await renderSoloToPng([photoPreview], frameId, textValues);
+      const blob = await renderSoloToJpg([photoPreview], frameId, textValues);
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `other-half-solo-${frameId}.png`;
+      anchor.download = `lover-solo-${frameId}.jpg`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -175,7 +183,7 @@ export function SoloPage() {
           SOLO PICTURE
         </h1>
         <p className="sub">
-          Choose a frame, add one photo, fine-tune its crop, and download your finished picture. Your photo stays in this browser.
+          Choose a solo frame, add your photo, enter any text you want, and download your JPG. Your photo stays in this browser.
         </p>
         {cameraError && <div className="alert" role="alert">{cameraError}</div>}
         {exportError && <div className="alert" role="alert">{exportError}</div>}
@@ -222,7 +230,7 @@ export function SoloPage() {
             onClick={() => void handleDownload()}
             disabled={!photoPreview || previewLoading || downloading}
           >
-            {downloading ? 'Rendering PNG…' : 'Download PNG'}
+            {downloading ? 'Rendering JPG…' : 'Download JPG'}
             <HeartIcon />
           </button>
         </div>
@@ -285,18 +293,18 @@ export function SoloPage() {
 
       <section className="side" aria-label="Frame controls">
         <div className="card">
-          <strong className="control-heading">Frame ({frame.name})</strong>
-          <FramePicker selected={frameId} onSelect={handleFrameSelect} />
+          <strong className="control-heading">Solo Frame ({frame.name})</strong>
+          <FramePicker selected={frameId} onSelect={handleFrameSelect} mode="solo" />
         </div>
         {frame.textFields.length > 0 && (
           <div className="card" aria-label="Frame text">
-            <strong className="control-heading">Personalize text</strong>
+            <strong className="control-heading">Add your text</strong>
             {frame.textFields.map((field) => (
               <label className="frame-text-field" key={field.id}>
                 <span>{field.label}</span>
                 <input
                   type="text"
-                  maxLength={field.id === 'date' ? 32 : 48}
+                  maxLength={60}
                   placeholder={field.placeholder}
                   value={textValues[field.id] ?? ''}
                   onChange={(event) => setTextValues((values) => ({ ...values, [field.id]: event.target.value }))}

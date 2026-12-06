@@ -7,6 +7,7 @@ import { PhotoStrip } from './PhotoStrip';
 export interface BoothCaptureProps {
   mode: 'owner' | 'partner';
   frameId: FrameId;
+  textValues?: Record<string, string>;
   setupExtra?: ReactNode;
   onSubmit: (photo: Blob) => Promise<void>;
   submitLabel: string;
@@ -17,6 +18,7 @@ export interface BoothCaptureProps {
 export function BoothCapture({
   mode,
   frameId,
+  textValues,
   setupExtra,
   onSubmit,
   submitLabel,
@@ -212,6 +214,7 @@ export function BoothCapture({
           frameId={frameId}
           videoRef={videoRef}
           cameraActive={cameraStatus === 'ready'}
+          textValues={textValues}
         />
       </section>
 

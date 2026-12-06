@@ -48,41 +48,80 @@ export function FrameArtwork({
   onSelectSlot,
   textValues,
 }: FrameArtworkProps) {
-  const frame = getFrameSpec(frameId);
-  const isRoom = activeSide === 'left' || activeSide === 'right' || leftPhotos.length > 0 || rightPhotos.length > 0;
-  const slots = isRoom ? frame.coupleSlots : frame.slots.slice(0, 1);
+  const isRoom =
+    activeSide === 'left' ||
+    activeSide === 'right' ||
+    leftPhotos.length > 0 ||
+    rightPhotos.length > 0;
+  const frame = getFrameSpec(frameId, isRoom ? 'couple' : 'solo');
+  const slots = frame.slots;
+  const aspectRatio = frame.width / frame.height;
+  const wrapWidth =
+    aspectRatio >= 1
+      ? 'min(88vw, 540px)'
+      : `min(86vw, 430px, calc((100dvh - 68px) * ${aspectRatio.toFixed(4)}))`;
 
   return (
-    <div className="frame-artwork-wrap">
-      <div className={`frame-artwork frame-artwork-${frame.id}`} style={{ backgroundColor: frame.bg }}>
-        <img className="frame-artwork-background" src={getFrameBackgroundDataUrl(frame)} alt="" aria-hidden="true" />
+    <div className="frame-artwork-wrap" style={{ width: wrapWidth }}>
+      <div
+        className={`frame-artwork frame-artwork-${frame.id} ${frame.backgroundImage ? 'has-custom-bg' : ''}`}
+        style={{ backgroundColor: frame.bg, aspectRatio: `${frame.width} / ${frame.height}` }}
+      >
+        <img
+          className="frame-artwork-background"
+          src={getFrameBackgroundDataUrl(frame)}
+          alt=""
+          aria-hidden="true"
+        />
         {slots.map((slot, index) => {
-          const leftUrl = index === 0 ? leftPhotos[0] ?? null : null;
-          const rightUrl = index === 1 ? rightPhotos[0] ?? null : null;
-          const soloUrl = photos[0] ?? null;
-          const isCurrent = index === activeIndex;
-          const isActive = isCurrent && activeSide !== 'none';
-          const showSoloVideo = isActive && cameraActive && !soloUrl && !isRoom;
-          const showLeftVideo = isActive && cameraActive && !leftUrl && activeSide === 'left' && index === 0;
-          const showRightVideo = isActive && cameraActive && !rightUrl && activeSide === 'right' && index === 1;
+          const slotSide = slot.side ?? (index % 2 === 0 ? 'owner' : 'partner');
+          const leftUrl = leftPhotos[0] ?? null;
+          const rightUrl = rightPhotos[0] ?? null;
+          const soloUrl = photos[index] ?? photos[0] ?? null;
+          const isCurrent = isRoom
+            ? (activeSide === 'left' && slotSide === 'owner') ||
+              (activeSide === 'right' && slotSide === 'partner')
+            : index === activeIndex;
+          const isFirstOfSide = isRoom
+            ? slots.findIndex((s, i) => (s.side ?? (i % 2 === 0 ? 'owner' : 'partner')) === slotSide) === index
+            : index === 0;
+          const isActive = isRoom ? isCurrent && isFirstOfSide : isCurrent && activeSide !== 'none';
+          const showSoloVideo = !isRoom && activeSide === 'solo' && cameraActive && !soloUrl && isFirstOfSide;
+          const roomUrl = slotSide === 'owner' ? leftUrl : rightUrl;
+          const showRoomVideo =
+            isRoom &&
+            cameraActive &&
+            !roomUrl &&
+            isFirstOfSide &&
+            ((activeSide === 'left' && slotSide === 'owner') ||
+              (activeSide === 'right' && slotSide === 'partner'));
+
           const label = isRoom
-            ? `${index === 0 ? 'Creator' : 'Partner'} photo area: ${leftUrl || rightUrl ? 'photo added' : 'empty'}`
-            : `Your photo${soloUrl ? ', replace photo' : ', add photo'}`;
-          const roomUrl = index === 0 ? leftUrl : rightUrl;
-          const showRoomVideo = index === 0 ? showLeftVideo : showRightVideo;
+            ? `Photo area ${index + 1}: ${roomUrl ? 'photo added' : 'empty'}`
+            : `Photo ${index + 1}${soloUrl ? ', added' : ', empty'}`;
+
           const contents = (
             <>
               {isRoom ? (
                 roomUrl ? (
                   <img
                     src={roomUrl}
-                    alt={`${index === 0 ? 'Creator' : 'Partner'} photo`}
+                    alt={`Portrait ${slotSide === 'owner' ? 1 : 2}`}
                     style={{ objectFit: slot.cropBehavior ?? frame.cropBehavior }}
                   />
                 ) : showRoomVideo && videoRef ? (
-                  <video ref={videoRef} autoPlay playsInline muted className="is-mirrored" aria-label="Live camera preview" />
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="is-mirrored"
+                    aria-label="Live camera preview"
+                  />
                 ) : (
-                  <span className="artwork-empty">{index === 0 ? 'creator photo' : 'partner photo'}</span>
+                  <span className="artwork-empty" aria-hidden="true">
+                    {slotSide === 'owner' ? 'Photo 1' : 'Photo 2'}
+                  </span>
                 )
               ) : soloUrl ? (
                 <img
@@ -92,23 +131,39 @@ export function FrameArtwork({
                   style={{ objectFit: slot.cropBehavior ?? frame.cropBehavior }}
                 />
               ) : showSoloVideo && videoRef ? (
-                <video ref={videoRef} autoPlay playsInline muted className="is-mirrored" aria-label="Live camera preview" />
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="is-mirrored"
+                  aria-label="Live camera preview"
+                />
               ) : (
-                <span className="artwork-empty">{onSelectSlot ? `Add photo ${index + 1}` : isRoom ? 'their half' : 'photo slot'}</span>
+                <span className="artwork-empty" aria-hidden="true">
+                  {onSelectSlot ? `Photo ${index + 1}` : 'Your photo'}
+                </span>
               )}
-              {isRoom && <span className="artwork-slot-count">{index === 0 ? 'CREATOR' : 'PARTNER'}</span>}
-              {countdown !== null && isActive && <span className="artwork-countdown" aria-live="assertive">{countdown}</span>}
+              {countdown !== null && isActive && (
+                <span className="artwork-countdown" aria-live="assertive">
+                  {countdown}
+                </span>
+              )}
               {flashIndex === index && <span className="artwork-flash" aria-hidden="true" />}
             </>
           );
+
           const className = [
             'artwork-slot',
             `is-${slot.presentation ?? 'plain'}`,
+            frame.backgroundImage ? 'is-uploaded-frame-slot' : '',
             isRoom ? 'is-paired' : '',
             slot.tone === 'mono' && soloUrl ? 'is-mono' : '',
             isActive ? 'is-active' : '',
             onSelectSlot ? 'is-selectable' : '',
-          ].filter(Boolean).join(' ');
+          ]
+            .filter(Boolean)
+            .join(' ');
 
           return onSelectSlot ? (
             <button
@@ -128,7 +183,12 @@ export function FrameArtwork({
             </div>
           );
         })}
-        <img className="frame-artwork-overlay" src={getFrameOverlayDataUrl(frame, textValues)} alt="" aria-hidden="true" />
+        <img
+          className="frame-artwork-overlay"
+          src={getFrameOverlayDataUrl(frame, textValues)}
+          alt=""
+          aria-hidden="true"
+        />
       </div>
     </div>
   );

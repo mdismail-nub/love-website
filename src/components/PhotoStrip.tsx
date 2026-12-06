@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import type { FrameId } from '../lib/frames';
+import { DEFAULT_COUPLE_FRAME_ID, type FrameId } from '../lib/frames';
 import { FrameArtwork } from './FrameArtwork';
 
 export interface PhotoStripProps {
@@ -13,6 +13,7 @@ export interface PhotoStripProps {
   countdown?: number | null;
   flashIndex?: number | null;
   onSelectSlot?: (index: number) => void;
+  textValues?: Record<string, string>;
 }
 
 export function PhotoStrip({
@@ -20,12 +21,13 @@ export function PhotoStrip({
   rightPhotos,
   activeSide,
   activeIndex = 0,
-  frameId = 'torn-paper',
+  frameId = DEFAULT_COUPLE_FRAME_ID,
   videoRef,
   cameraActive = false,
   countdown = null,
   flashIndex = null,
   onSelectSlot,
+  textValues,
 }: PhotoStripProps) {
   return (
     <FrameArtwork
@@ -39,6 +41,7 @@ export function PhotoStrip({
       countdown={countdown}
       flashIndex={flashIndex}
       onSelectSlot={onSelectSlot}
+      textValues={textValues}
     />
   );
 }

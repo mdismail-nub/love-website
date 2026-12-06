@@ -11,7 +11,7 @@ export function App() {
     <BrowserRouter>
       <header className="brand-bar">
         <Link to="/" className="brand-link">
-          other half
+          lover
         </Link>
       </header>
 
