@@ -1,0 +1,4 @@
+# Copy to .dev.vars and replace the room secret with a random value of at least 32 characters.
+# Local D1 and R2 are emulated by Wrangler.
+SESSION_TTL_DAYS=7
+ROOM_CODE_SECRET=REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS

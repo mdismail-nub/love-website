@@ -1,0 +1,16 @@
+name = "other-half"
+compatibility_date = "2025-03-01"
+pages_build_output_dir = "dist"
+
+[vars]
+SESSION_TTL_DAYS = "7"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "other-half-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "PHOTOS_BUCKET"
+bucket_name = "other-half-photos"
